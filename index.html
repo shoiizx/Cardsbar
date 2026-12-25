@@ -387,7 +387,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #hand{position:relative;display:block;height:120px;padding:0;min-height:0;pointer-events:auto}
 #hand .card{position:absolute;bottom:10px;left:0;margin:0;width:var(--card-w,60px);height:var(--card-h,86px);
   transform-origin:50% 50%;transform:translateY(var(--lift,0px)) rotate(var(--rot,0deg));
-  transition:transform .14s ease,box-shadow .14s ease}
+  transition:left .26s cubic-bezier(.22,.8,.24,1),bottom .26s cubic-bezier(.22,.8,.24,1),
+    transform .2s ease,box-shadow .14s ease,opacity .2s ease,width .2s ease,height .2s ease}
+#hand .card.dealin{animation:cardin .28s cubic-bezier(.22,.9,.3,1.1) both}
+#hand .card.out{opacity:0;transform:translateY(calc(var(--lift,0px) - 34px)) rotate(var(--rot,0deg)) scale(.9)}
+@keyframes cardin{from{opacity:0;transform:translateY(calc(var(--lift,0px) + 26px)) rotate(var(--rot,0deg)) scale(.9)}
+  to{opacity:1}}
 #hand .card.sel{transform:translateY(calc(var(--lift,0px) - 20px)) rotate(var(--rot,0deg)) scale(1.05);
   box-shadow:0 0 0 3px var(--gold),0 16px 26px rgba(0,0,0,.65)}
 #hand .card .cr{top:3px;left:4px;right:auto;font-size:calc(var(--card-w,60px) * .38);line-height:1;
@@ -469,6 +474,27 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .coderow input:focus{border-color:#e9c682;box-shadow:0 0 0 2px rgba(233,198,130,.18),inset 0 2px 10px rgba(0,0,0,.5)}
 #netstat{font-size:11.5px;color:#cfc3a8;margin-top:6px;text-align:center}
 
+#turnwho{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:32;padding:6px 15px;border-radius:999px;
+  background:rgba(12,30,22,.92);border:1.5px solid rgba(233,198,130,.7);color:#ffe9b8;font-size:13px;font-weight:800;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;transition:opacity .15s;white-space:nowrap;pointer-events:none}
+#turnwho.on{opacity:1}
+#turnwho.mine{background:linear-gradient(180deg,#3d7d54,#1f4a33);border-color:#ffe0a0;box-shadow:0 0 20px rgba(255,214,130,.65)}
+#turnwho.pop{animation:twpop .38s ease}
+@keyframes twpop{0%{transform:translateX(-50%) scale(.82)}60%{transform:translateX(-50%) scale(1.12)}100%{transform:translateX(-50%) scale(1)}}
+.seatlab.on{border-color:#ffd98a !important;background:rgba(46,74,44,.95) !important;
+  box-shadow:0 0 0 2px rgba(255,217,138,.55),0 0 22px rgba(255,214,130,.6) !important;animation:labpulse 1.1s ease-in-out infinite}
+@keyframes labpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+#reveal.v-ok{background:radial-gradient(circle at 50% 42%,rgba(34,118,68,.6),rgba(0,0,0,.74))}
+#reveal.v-lie{background:radial-gradient(circle at 50% 42%,rgba(150,32,26,.62),rgba(0,0,0,.76))}
+#rvbanner.verdict{font-size:24px;font-weight:900;letter-spacing:.5px;padding:10px 16px;border-radius:14px;
+  text-shadow:0 2px 10px rgba(0,0,0,.7);animation:vbpop .45s ease}
+@keyframes vbpop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+
+#roulette.gunmode .needle,#roulette.gunmode .cyl{display:none !important}
+#roulette.gunmode{background:transparent !important;box-shadow:none !important;border:none !important}
+#roulette .cap{font-size:13px;color:#e8ddc8;text-align:center;padding:8px 12px;background:rgba(0,0,0,.55);
+  border-radius:10px;margin-top:6px}
+
 </style>
 </head>
 <body>
@@ -523,6 +549,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <div id="table">
         <canvas id="c3d"></canvas>
         <div id="labels"></div>
+        <div id="turnwho"><b id="turnwhoName">—</b></div>
         <div id="reveal"><div class="rvcards" id="rvcards"></div><div class="banner" id="rvbanner"></div></div>
         <div id="roulette" class="hidden"><div class="needle"></div><div class="cyl"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bang" id="bang">طاخ!</div></div>
         <div id="flash"></div>
@@ -610,6 +637,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var s = '';
     for (var i = 0; i < 5; i++) s += CHARS[Math.floor(Math.random() * CHARS.length)];
     return s;
+  }
+  function getPid() {
+    try {
+      var p = localStorage.getItem('lb2pid');
+      if (!p) { p = 'p' + rid(10); localStorage.setItem('lb2pid', p); }
+      return p;
+    } catch (e) { return 'p' + rid(10); }
   }
   function rid(n) {
     var s = '';
@@ -712,13 +746,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       ws = null;
     };
     this.isAlive = function () { return alive; };
+    this.ws = function () { return ws; };
   }
 
   /* ---------------- الحالة ---------------- */
   var NET = {
-    role: null, code: null, gid: null, seat: null,
+    role: null, code: null, gid: null, seat: null, pid: null, name: '', lost: false,
     seats: [], started: false,
-    onLobby: null, onStart: null, onState: null, onAct: null, onDrop: null, onError: null, onClose: null
+    onLobby: null, onStart: null, onState: null, onAct: null, onDrop: null, onError: null, onClose: null, onFx: null, onVerdict: null
   };
   var mq = null, topic = '', guests = {}, timers = [], joinTries = 0, hostSeen = false, lastHb = 0, dead = false;
   var bIdx = 0, opened = false, guard = null;
@@ -752,6 +787,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (!NET.hasPeer()) { err('lib', 'المتصفح ده مش بيدعم الاتصال'); return; }
     NET.leave();
     NET.role = 'host';
+    NET.pid = getPid();
     NET.code = makeCode();
     NET.gid = 'h' + rid(8);
     NET.seat = 0;
@@ -773,7 +809,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         every(2000, function () {
           var now = Date.now();
           Object.keys(guests).forEach(function (g) {
-            if (now - guests[g].lastSeen > 12000) dropGuest(g);
+            if (guests[g].connected && now - guests[g].lastSeen > 12000) dropGuest(g);
           });
           if (NET.started && NET.onBeat && Object.keys(guests).length) NET.onBeat();
         });
@@ -789,55 +825,79 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     try { d = JSON.parse(txt); } catch (e) { return; }
     if (!d || d.g === NET.gid) return;
     if (d.t === 'join') {
-      if (guests[d.gid]) { guests[d.gid].lastSeen = Date.now(); pub({ t: 'seat', to: d.gid, seat: guests[d.gid].seat }); return; }
+      var pid = d.pid || d.gid;
+      var known = guests[pid];
+      if (known) {
+        var wasOut = !known.connected;
+        known.gid = d.gid; known.lastSeen = Date.now(); known.connected = true;
+        pub({ t: 'seat', to: d.gid, seat: known.seat, back: true });
+        if (wasOut && NET.onRejoin) NET.onRejoin(known.seat);
+        if (NET.onBeat) NET.onBeat();
+        return;
+      }
       if (NET.started || Object.keys(guests).length >= 3) { pub({ t: 'full', to: d.gid }); return; }
       var used = {}, seat = 1;
       Object.keys(guests).forEach(function (g) { used[guests[g].seat] = 1; });
       while (used[seat]) seat++;
-      guests[d.gid] = { seat: seat, lastSeen: Date.now(), name: (d.name || 'لاعب').slice(0, 12) };
+      guests[pid] = { seat: seat, lastSeen: Date.now(), connected: true, gid: d.gid, name: (d.name || 'لاعب').slice(0, 12) };
       NET.seats.push({ seat: seat, name: (d.name || 'لاعب').slice(0, 12) });
       pub({ t: 'seat', to: d.gid, seat: seat });
       if (NET.onLobby) NET.onLobby();
       return;
     }
-    if (d.t === 'ghb') { if (guests[d.gid]) guests[d.gid].lastSeen = Date.now(); return; }
-    if (d.t === 'bye') { if (guests[d.gid]) dropGuest(d.gid); return; }
-    if (d.t === 'act' && guests[d.gid]) { if (NET.onAct) NET.onAct(guests[d.gid].seat, d); }
+    var byGid = null;
+    Object.keys(guests).forEach(function (k) { if (guests[k].gid === d.gid) byGid = k; });
+    if (d.t === 'ghb') { if (byGid) { guests[byGid].lastSeen = Date.now(); guests[byGid].connected = true; } return; }
+    if (d.t === 'bye') { if (byGid) dropGuest(byGid); return; }
+    if (d.t === 'act' && byGid) { if (NET.onAct) NET.onAct(guests[byGid].seat, d); }
   }
 
   function dropGuest(g) {
     var info = guests[g];
     if (!info) return;
-    delete guests[g];
-    for (var i = 0; i < NET.seats.length; i++) if (NET.seats[i].seat === info.seat) { NET.seats.splice(i, 1); break; }
+    info.connected = false;
     if (NET.onDrop) NET.onDrop(info.seat);
-    if (NET.onLobby) NET.onLobby();
   }
 
   /* يبعت لكل ضيف الحالة اللي هو شايفها (كل واحد بيشوف إيده بس) */
   NET.push = function (viewFn) {
     if (NET.role !== 'host' || !mq) return;
     Object.keys(guests).forEach(function (g) {
-      pub({ t: 'state', to: g, view: viewFn(guests[g].seat) });
+      if (!guests[g].connected) return;
+      pub({ t: 'state', to: guests[g].gid, view: viewFn(guests[g].seat) });
+    });
+  };
+
+  /* يبعت أنيميشن الحدث لكل ضيف بترتيب كراسيه */
+  NET.fx = function (fn) {
+    if (NET.role !== 'host' || !mq) return;
+    Object.keys(guests).forEach(function (g) {
+      if (!guests[g].connected) return;
+      pub({ t: 'fxs', to: guests[g].gid, f: fn(guests[g].seat) });
     });
   };
 
   NET.start = function () { NET.started = true; };
 
+  NET.verdict = function (d) {
+    if (NET.role !== 'host' || !mq) return;
+    Object.keys(guests).forEach(function (g) {
+      if (!guests[g].connected) return;
+      pub({ t: 'fxv', to: guests[g].gid, d: d });
+    });
+  };
+
   /* ---------------- الجيست ---------------- */
-  NET.join = function (code, name) {
-    if (!NET.hasPeer()) { err('lib', 'المتصفح ده مش بيدعم الاتصال'); return; }
-    NET.leave();
+  function connectGuest(code, name) {
     NET.role = 'guest';
-    NET.code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    NET.code = code;
     NET.gid = 'g' + rid(8);
     NET.seat = null;
     NET.seats = [];
     NET.started = false;
-    dead = false; hostSeen = false; lastHb = 0; joinTries = 0;
+    dead = false; hostSeen = false; lastHb = 0; joinTries = 0; opened = false; bIdx = 0;
     topic = TOPIC_PREFIX + NET.code;
 
-    bIdx = 0; opened = false; dead = false;
     startMq({
       open: function () {
         mq.sub(topic);
@@ -845,8 +905,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         var hello = function () {
           if (NET.seat != null) return;
           joinTries++;
-          pub({ t: 'join', gid: NET.gid, name: name || 'لاعب' });
-          if (joinTries >= 6) {
+          pub({ t: 'join', gid: NET.gid, pid: NET.pid, name: name || 'لاعب' });
+          if (joinTries >= 6 && !NET.lost) {
             err('nocode', 'مفيش لعبة بالكود ده — اتأكد من الكود تاني');
             NET.leave();
           }
@@ -855,25 +915,31 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         every(1200, hello);
         every(3000, function () { pub({ t: 'ghb', gid: NET.gid }); });
         every(2000, function () {
-          if (hostSeen && Date.now() - lastHb > 10000) { hostSeen = false; if (NET.onClose) NET.onClose(); }
+          if (hostSeen && Date.now() - lastHb > 10000) { hostSeen = false; startRejoin(); }
         });
       },
       msg: function (txt) {
         var d = null;
         try { d = JSON.parse(txt); } catch (e) { return; }
         if (!d) return;
-        if (d.t === 'hb') {
-          hostSeen = true; lastHb = Date.now();
-          return;
-        }
+        if (d.t === 'hb') { hostSeen = true; lastHb = Date.now(); return; }
         if (d.t === 'seat' && d.to === NET.gid) {
           NET.seat = d.seat;
-          if (NET.onLobby) NET.onLobby();
+          if (NET.lost) { NET.lost = false; if (NET.onBack) NET.onBack(); }
+          else if (NET.onLobby) NET.onLobby();
           return;
         }
         if (d.t === 'full' && d.to === NET.gid) {
           err('full', 'الترابيزة كاملة (٤ لاعبين)');
           NET.leave();
+          return;
+        }
+        if (d.t === 'fxv' && d.to === NET.gid) {
+          if (NET.onVerdict) NET.onVerdict(d.d);
+          return;
+        }
+        if (d.t === 'fxs' && d.to === NET.gid) {
+          if (NET.onFx) NET.onFx(d.f);
           return;
         }
         if (d.t === 'state' && d.to === NET.gid) {
@@ -883,8 +949,38 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         }
         if (d.t === 'bye') { if (NET.onClose) NET.onClose(); }
       },
-      fail: function () { if (!dead) { dead = true; err('net', 'مش قادر أوصل بسيرفر اللعب — اتأكد من النت وجرّب تاني'); } }
+      fail: function () { startRejoin(); }
     });
+  }
+
+  var rejoinT = null, rejoinN = 0;
+
+  function startRejoin() {
+    if (NET.role !== 'guest' || !NET.code) return;
+    if (NET.lost) return;
+    NET.lost = true; rejoinN = 0;
+    var code = NET.code, name = NET.name;
+    if (NET.onLost) NET.onLost();
+    try { if (mq) mq.close(); } catch (e) { }
+    if (rejoinT) clearInterval(rejoinT);
+    rejoinT = setInterval(function () {
+      rejoinN++;
+      if (rejoinN > 14) {
+        clearInterval(rejoinT); rejoinT = null;
+        if (NET.onClose) NET.onClose();
+        return;
+      }
+      connectGuest(code, name);
+    }, 3000);
+    timers.push(rejoinT);
+  }
+
+  NET.join = function (code, name) {
+    if (!NET.hasPeer()) { err('lib', 'المتصفح ده مش بيدعم الاتصال'); return; }
+    NET.leave();
+    NET.pid = getPid();
+    NET.name = name || 'لاعب';
+    connectGuest((code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5), NET.name);
   };
 
   NET.act = function (action) {
@@ -892,6 +988,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var o = { t: 'act', gid: NET.gid };
     for (var k in action) if (Object.prototype.hasOwnProperty.call(action, k)) o[k] = action[k];
     pub(o);
+  };
+
+  /* خطاف للاختبار: بيقطع الـWebSocket زي ما الشبكة بتقطع */
+  NET.__drop = function () {
+    try { var w = mq && mq.ws && mq.ws(); if (w) w.close(); } catch (e) { }
   };
 
   NET.leave = function () {
@@ -1084,6 +1185,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     this.deckLeft = deck.length;
   };
 
+  Game.prototype.newDeal = function (starter) {
+    this.pile = [];
+    this.reveal = null;
+    this.phase = 'playing';
+    for (var i = 0; i < this.players.length; i++) this.players[i].passed = false;
+    if (this.mode === 'classic') this.freshDeal();
+    this.fx.push({ t: 'round', rank: this.rank, round: this.round });
+    this.setTurn(starter == null ? this.turn : starter);
+  };
+
   Game.prototype.newRound = function (starter) {
     this.pile = [];
     this.reveal = null;
@@ -1217,6 +1328,26 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         lp.alive = false;
         lp.hand = [];
         this.fx.push({ t: 'elim', seat: loser });
+      }
+      if (this.rounds > 1) {
+        /* ماتش من كام جولة: الجولة بتخلص لما حد ياخد رصاصة، الباقيين بياخدوا نقطة،
+           واللي مات بيرجع الجولة اللي بعدها بطلقاته من الأول */
+        if (!dead) {
+          this.newDeal(this.nextAlive(loser));
+          return { ok: true };
+        }
+        var ptSeat = honest ? last.seat : seat;
+        this.players[ptSeat].wins = (this.players[ptSeat].wins || 0) + 1;
+        if (this.round >= this.rounds) {
+          var best = 0, bw = -1;
+          for (var q = 0; q < this.players.length; q++) if ((this.players[q].wins || 0) > bw) { bw = this.players[q].wins || 0; best = q; }
+          this.finish(best);
+          return { ok: true };
+        }
+        this.round++;
+        for (var r2 = 0; r2 < this.players.length; r2++) { this.players[r2].alive = true; this.players[r2].chambers = 0; }
+        this.newDeal(this.nextAlive(loser));
+        return { ok: true };
       }
       if (this.aliveCount() <= 1) {
         this.finish(this.aliveSeats()[0]);
@@ -1910,6 +2041,67 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     });
   };
 
+  /* ---------- الطلقة: المسدس بيترفع على الدماغ وبعدين يضرب ---------- */
+  S3.shoot = function (seat, dead, onFire) {
+    if (!ready) return Promise.resolve();
+    var rev = revolvers[seat];
+    if (!rev) return Promise.resolve();
+    var from = rev.position.clone(), fromQ = rev.quaternion.clone();
+    var head, gun;
+    if (seat === 0) {
+      gun = camera.position.clone().add(new THREE.Vector3(0.09, -0.20, -1.10));
+      head = camera.position.clone().add(new THREE.Vector3(0.01, -0.01, -0.10));
+    } else {
+      var fp = (figures[seat] ? figures[seat].position : new THREE.Vector3(0, 0, -1.25)).clone();
+      head = new THREE.Vector3(fp.x * 0.92, 1.34, fp.z * 0.92);
+      var toCam = camera.position.clone().sub(head).normalize();
+      gun = head.clone().add(toCam.multiplyScalar(0.62)).add(new THREE.Vector3(0, 0.06, 0));
+    }
+    var gs = (seat === 0 ? 1.0 : 2.3);
+    var fromS = rev.scale.clone(), toS = new THREE.Vector3(gs, gs, gs);
+    var dir = head.clone().sub(gun).normalize();
+    var toQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+    var SP = (window.__slow ? 4 : 1);
+    var RAISE = 620 * SP, HOLD = 240 * SP, BACK = 430 * SP;
+    var start = performance.now();
+    return new Promise(function (res) {
+      function back(fromPos, t2start) {
+        function step2(now2) {
+          var t2 = Math.min(1, (now2 - t2start) / BACK);
+          var e2 = t2 * t2;
+          rev.position.lerpVectors(fromPos, from, e2);
+          rev.quaternion.copy(toQ).slerp(fromQ, e2);
+          rev.scale.copy(toS).lerp(fromS, e2);
+          if (t2 < 1) requestAnimationFrame(step2);
+          else { rev.position.copy(from); rev.quaternion.copy(fromQ); res(); }
+        }
+        requestAnimationFrame(step2);
+      }
+      function step(now) {
+        var t = Math.min(1, (now - start) / RAISE);
+        var e = 1 - Math.pow(1 - t, 3);
+        rev.position.lerpVectors(from, gun, e);
+        rev.quaternion.copy(fromQ).slerp(toQ, e);
+        rev.scale.copy(fromS).lerp(toS, e);
+        if (t < 1) { requestAnimationFrame(step); return; }
+        setTimeout(function () {
+          var kick = new THREE.Vector3(0, dead ? 0.06 : 0.015, 0);
+          if (onFire) { try { onFire(); } catch (e3) { } }
+          if (dead) {
+            var muzzle = new THREE.Vector3(0.20 * gs, 0.035 * gs, 0).applyQuaternion(toQ).add(gun);
+            var fl = new THREE.Mesh(new THREE.SphereGeometry((seat === 0 ? 0.025 : 0.05) * gs, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe0a0 }));
+            fl.position.copy(muzzle); scene.add(fl);
+            var li = new THREE.PointLight(0xffd9a0, 4.2, 4.2); li.position.copy(muzzle); scene.add(li);
+            setTimeout(function () { scene.remove(fl); scene.remove(li); }, 280);
+            rev.position.copy(gun).add(kick);
+          }
+          back(gun.clone().add(kick), performance.now());
+        }, HOLD);
+      }
+      requestAnimationFrame(step);
+    });
+  };
+
   S3.take = function (seat, n) {
     if (!ready || !pile.length) return Promise.resolve();
     var to = seatPos(seat, Math.max(2, figures.length));
@@ -2012,6 +2204,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   S3.reset = function () { S3.clearPile(); camYaw = 0; camPitch = -0.40; };
   S3.recenter = function () { S3.lookAtCenter(); };
 
+  S3._cam = function () { return camera; };
+  S3._rev = function (i) { return revolvers[i]; };
   window.LB3 = S3;
 })();
 
@@ -2256,7 +2450,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     S.mode = m;
     $$('.modecard').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === m); });
     var rf = document.getElementById('roundsField');
-    if (rf) rf.classList.toggle('hidden', m !== 'rank');
+    if (rf) rf.classList.remove('hidden');
     save();
   }
   function setRounds(n) {
@@ -2326,7 +2520,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var players = [{ name: S.name || 'أنت', isBot: false, persona: 'you' }];
     for (var i = 0; i < S.bots; i++) players.push({ name: BOT_NAMES[i], isBot: true, persona: PERSONAS[i] });
     G = new E.Game({ mode: S.mode, players: players, rounds: S.rounds });
-    S.sel = []; S.busy = false; S.winShown = false; S.turnSeq = null; S.traySeq = null;
+    S.sel = []; S.busy = false; S.winShown = false; S.turnSeq = null; S.traySeq = null; clearTimeout(winT); winT = null;
     $('#home').classList.add('hidden');
     $('#game').classList.remove('hidden');
     $('#modeName').textContent = S.mode === 'classic' ? 'بار الكدب' : 'الرقم الثابت';
@@ -2338,6 +2532,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   }
 
   function exitToHome() {
+    clearTimeout(winT); winT = null; S.winShown = false;
     G = null; S.busy = false; clearTimeout(S.pumpT); clearTimeout(S.pickT);
     if (window.LB3) LB3.stop();
     hideOverlay();
@@ -2364,16 +2559,24 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     return 'idle';
   }
 
+  function viewPlayers() {
+    if (!S.frz) return G.players;
+    return G.players.map(function (p, i) {
+      var c = { name: p.name, isBot: p.isBot, persona: p.persona, seat: p.seat, passed: p.passed, wins: p.wins };
+      c.chambers = S.frz.ch[i] == null ? (p.chambers || 0) : S.frz.ch[i];
+      c.alive = S.frz.alive[i] == null ? p.alive : S.frz.alive[i];
+      c.hand = (i === 0 && S.frz.hand) ? S.frz.hand : p.hand;
+      return c;
+    });
+  }
+
   function render() {
     if (!G) return;
-    if (window.LB3) LB3.sync(G.players, G.turn, G.phase, G.pickerSeat);
+    if (window.LB3) LB3.sync(viewPlayers(), G.turn, G.phase, G.pickerSeat);
     renderClaim(); renderHand(); renderActions(); renderLog(); renderRank(); renderMyShots();
     if (trayOpen()) renderTray();
     tick();
-    if (G.phase === 'over' && !S.winShown) {
-      S.winShown = true;
-      setTimeout(showWin, 650);
-    }
+    if (G.phase === 'over') wantWin();
   }
 
   function renderMyShots() {
@@ -2394,14 +2597,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       box0.innerHTML = '<span class="cp-lbl">طلقاتك</span><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="myShots">6</b>';
     }
     var me = G.players[0];
-    var ch = me ? (me.chambers || 0) : 0;
+    var ch = S.frz ? (S.frz.ch[0] || 0) : (me ? (me.chambers || 0) : 0);
     var box = document.getElementById('myShotsBox');
     if (!box) return;
     var dots = box.querySelectorAll('.dots i');
     for (var d = 0; d < dots.length; d++) dots[d].className = d < ch ? 'on' : '';
     var n = Math.max(0, 6 - ch);
     var b = document.getElementById('myShots');
-    if (b) b.textContent = me && me.alive ? (n + '/6') : 'خرجت';
+    var aliveNow = S.frz ? S.frz.alive[0] : (me && me.alive);
+    if (b) b.textContent = aliveNow ? (n + '/6') : 'خرجت';
     box.classList.toggle('risky', ch >= 4);
   }
 
@@ -2413,8 +2617,31 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (f) f.innerHTML = cardFigure(G.rank);
   }
 
+  var turnWhoEl = null, turnWhoName = null, lastWhoTxt = '';
+  function renderTurnWho() {
+    if (!G) return;
+    if (!turnWhoEl) { turnWhoEl = document.getElementById('turnwho'); turnWhoName = document.getElementById('turnwhoName'); }
+    if (!turnWhoEl) return;
+    var mine = G.phase === 'playing' && G.turn === 0;
+    var txt;
+    if (G.phase === 'pick') txt = G.pickerSeat === 0 ? 'اختار الرقم الجاي' : 'دور ' + ((G.players[G.pickerSeat] || {}).name || '');
+    else if (G.phase !== 'playing') txt = '';
+    else txt = mine ? 'دورك انت' : 'دور ' + ((G.players[G.turn] || {}).name || '');
+    if (!txt) { turnWhoEl.classList.remove('on'); return; }
+    turnWhoEl.classList.add('on');
+    turnWhoEl.classList.toggle('mine', mine);
+    if (txt !== lastWhoTxt) {
+      lastWhoTxt = txt;
+      turnWhoName.textContent = txt;
+      turnWhoEl.classList.remove('pop');
+      void turnWhoEl.offsetWidth;
+      turnWhoEl.classList.add('pop');
+    }
+  }
+
   var whoEl = null;
   function renderClaim() {
+    renderTurnWho();
     if (!whoEl) whoEl = document.getElementById('cpWho');
     var last = G.pile[G.pile.length - 1];
     if (!last) {
@@ -2499,13 +2726,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       '</svg>';
   }
 
+  function cardInner(c) {
+    return (G && G.mode === 'classic') ? deckSVG(c.r) : deckSVG2(c.r, c.s);
+  }
+
   function cardHTML(c) {
-    if (G && G.mode === 'classic') {
-      return '<div class="card deck' + (S.sel.indexOf(c.id) >= 0 ? ' sel' : '') +
-        '" data-id="' + c.id + '">' + deckSVG(c.r) + '</div>';
-    }
     return '<div class="card deck' + (S.sel.indexOf(c.id) >= 0 ? ' sel' : '') +
-      '" data-id="' + c.id + '">' + deckSVG2(c.r, c.s) + '</div>';
+      '" data-id="' + c.id + '">' + cardInner(c) + '</div>';
   }
 
   function bubble(seat, text, kind) {
@@ -2575,16 +2802,38 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     return g;
   }
 
+  /* الورق بيتبني مرة واحدة وبيتحرك بالـtransitions، مش بيتعاد بناؤه كل مرة */
+  var handEls = {};
+  function clearHandEls() {
+    Object.keys(handEls).forEach(function (id) {
+      var el = handEls[id];
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+    handEls = {};
+    handEl.innerHTML = '';
+  }
+
   function renderHand() {
     if (!G) return;
     var me = G.players[0];
-    var hand = me.hand.slice();
-    handEl.innerHTML = hand.map(cardHTML).join('');
+    var hand = (S.frz && S.frz.hand ? S.frz.hand : me.hand).slice();
     var g = layoutHand(hand.length);
-    var els = handEl.querySelectorAll('.card');
-    var cx = g.W / 2;
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
+    var cx = g.W / 2, keep = {}, i, el, c;
+    for (i = 0; i < hand.length; i++) {
+      c = hand[i];
+      el = handEls[c.id];
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'card deck';
+        el.setAttribute('data-id', c.id);
+        el.innerHTML = cardInner(c);
+        el.classList.add('dealin');
+        handEl.appendChild(el);
+        handEls[c.id] = el;
+        (function (node) { setTimeout(function () { node.classList.remove('dealin'); }, 320); })(el);
+      }
+      keep[c.id] = 1;
+      if (S.sel.indexOf(c.id) >= 0) el.classList.add('sel'); else el.classList.remove('sel');
       var ty = Math.pow(Math.abs(g.t[i]), 1.7) * g.lift;
       el.style.left = Math.round(cx + g.xs[i] - g.cw / 2) + 'px';
       el.style.bottom = Math.round(g.base + ty) + 'px';
@@ -2592,7 +2841,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       el.style.setProperty('--lift', ty.toFixed(1) + 'px');
       el.style.zIndex = String(i + 1);
     }
-    S.sel = S.sel.filter(function (id) { return hand.some(function (c) { return c.id === id; }); });
+    Object.keys(handEls).forEach(function (id) {
+      if (keep[id]) return;
+      var node = handEls[id];
+      delete handEls[id];
+      node.classList.add('out');
+      node.style.pointerEvents = 'none';
+      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 260);
+    });
+    S.sel = S.sel.filter(function (id) { return hand.some(function (cc) { return cc.id === id; }); });
   }
 
   /* --------- خانة الكوتشينة (الرقم الثابت) --------- */
@@ -2717,14 +2974,32 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   /* ---------------- تنفيذ ---------------- */
   async function act(fn) {
     if (!G || S.busy) return;
+    var snap = {
+      ch: G.players.map(function (p) { return p.chambers || 0; }),
+      alive: G.players.map(function (p) { return p.alive; }),
+      hand: G.players[0].hand.slice()
+    };
     var r;
     try { r = fn(); } catch (e) { console.error(e); return; }
     if (r && r.ok === false) { toast('مش مسموح'); return; }
+    if (isHost() && NET && NET.fx && G.fx.length) {
+      var fx0 = G.fx.slice(), nn = G.players.length;
+      NET.fx(function (seat) { return fx0.map(function (e) { return fxRot(e, seat, nn); }); });
+    }
+    S.frz = snap;
+    /* الكارت اللي أنا بلعبه لازم يخرج من إيدي على طول، القفل بس للورق الجديد والطلقات */
+    var afterH = G.players[0].hand;
+    var stayH = afterH.filter(function (c) {
+      return snap.hand.some(function (b) { return b.id === c.id; });
+    });
+    if (stayH.length < snap.hand.length) S.frz.hand = stayH;
     S.busy = true;
     render();
     await runFx();
+    S.frz = null;
     render();
     S.busy = false;
+    S.fxEndAt = Date.now();
     pump();
     netSync();
   }
@@ -2826,6 +3101,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   async function fxDoubt(e) {
     snd('sting');
     bubble(e.seat, 'أشك!', 'doubt');
+    if (isHost() && NET && NET.verdict) {
+      NET.verdict({
+        cards: e.cards, rank: e.rank, honest: e.honest,
+        accName: (G.players[e.seat] || {}).name || '',
+        defName: (G.players[e.target] || {}).name || '',
+        mine: e.target === 0
+      });
+    }
     if (window.LB3) { LB3.lookAtCenter(); LB3.flipPile(); }
     var cards = $('#rvcards'), ban = $('#rvbanner');
     cards.innerHTML = e.cards.map(function (c) {
@@ -2842,11 +3125,45 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       (function (i) { setTimeout(function () { els[i].classList.add('flip'); }, i * 120); })(i);
     }
     await wait(400 + els.length * 60);
-    ban.textContent = e.honest ? 'كان صادق!' : 'كان كداب!';
-    ban.className = 'banner ' + (e.honest ? 'ok' : 'lie') + ' on';
-    await wait(1150);
+    var accName = (G.players[e.seat] || {}).name || '';
+    var defName = (G.players[e.target] || {}).name || '';
+    revealEl.classList.remove('v-ok', 'v-lie');
+    revealEl.classList.add(e.honest ? 'v-ok' : 'v-lie');
+    ban.textContent = e.honest
+      ? (e.target === 0 ? 'مش كدب — أنت كنت صادق' : 'مش كدب — ' + defName + ' كان صادق')
+      : (e.target === 0 ? 'كدب! أنت كنت بتكدب' : 'كدب! ' + defName + ' كان بيكدب');
+    ban.className = 'banner verdict ' + (e.honest ? 'ok' : 'lie') + ' on';
+    snd(e.honest ? 'ding' : 'sting');
+    await wait(1750);
     revealEl.classList.remove('on');
+    revealEl.classList.remove('v-ok', 'v-lie');
     await wait(120);
+  }
+
+  async function showVerdict(d) {
+    if (!d || !d.cards) return;
+    var cards = $('#rvcards'), ban = $('#rvbanner');
+    cards.innerHTML = d.cards.map(function (c) {
+      var red = (c.s === '♥' || c.s === '♦');
+      var lie = !(c.r === d.rank || c.r === 'JK');
+      return '<div class="rc' + (lie ? ' lie' : '') + (red ? ' red' : '') + '">' +
+        '<b>' + (c.r === 'JK' ? '★' : (c.s || '★')) + '</b><i>' + E.rankLabel(c.r) + '</i></div>';
+    }).join('');
+    revealEl.classList.remove('v-ok', 'v-lie');
+    revealEl.classList.add(d.honest ? 'v-ok' : 'v-lie');
+    revealEl.classList.add('on');
+    await wait(80);
+    var els = cards.querySelectorAll('.rc');
+    for (var i = 0; i < els.length; i++) { (function (i) { setTimeout(function () { els[i].classList.add('flip'); }, i * 120); })(i); }
+    await wait(400 + els.length * 60);
+    ban.textContent = d.honest
+      ? (d.mine ? 'مش كدب — أنت كنت صادق' : 'مش كدب — ' + d.defName + ' كان صادق')
+      : (d.mine ? 'كدب! أنت كنت بتكدب' : 'كدب! ' + d.defName + ' كان بيكدب');
+    ban.className = 'banner verdict ' + (d.honest ? 'ok' : 'lie') + ' on';
+    snd(d.honest ? 'ding' : 'sting');
+    await wait(1750);
+    revealEl.classList.remove('on');
+    revealEl.classList.remove('v-ok', 'v-lie');
   }
 
   async function fxTake(e) {
@@ -2857,31 +3174,32 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   }
 
   async function fxRoulette(e) {
-    var r = $('#roulette'), cyl = r.querySelector('.cyl'), bang = $('#bang'), flash = $('#flash');
+    var r = $('#roulette'), bang = $('#bang'), flash = $('#flash');
     var cap = r.querySelector('.cap');
     if (!cap) { cap = document.createElement('div'); cap.className = 'cap'; r.appendChild(cap); }
     cap.textContent = G.players[e.seat].name + ' — الطلقة ' + (e.chamber || 1) + ' من ٦';
     r.classList.remove('hidden');
+    r.classList.add('gunmode');
     bang.classList.remove('on');
-    cyl.style.transform = 'rotate(0deg)';
-    await wait(30);
-    var deg = 1080 + Math.floor(Math.random() * 720);
-    cyl.style.transform = 'rotate(' + deg + 'deg)';
-    await wait(1600);
-    if (e.dead) {
-      snd('bang');
-      flash.classList.add('on'); tableEl.classList.add('shake');
-      bang.textContent = 'طاخ!'; bang.style.color = '#ff5a4a'; bang.classList.add('on');
-      await wait(900);
-      flash.classList.remove('on'); tableEl.classList.remove('shake');
-    } else {
-      snd('click');
-      bang.textContent = 'نجا — فاضل ' + (6 - (e.chamber || 0));
-      bang.style.color = '#8ff0bb'; bang.classList.add('on');
-      await wait(900);
-    }
+    await wait(150);
+    var fired = function () {
+      if (e.dead) {
+        snd('bang');
+        flash.classList.add('on'); tableEl.classList.add('shake');
+        bang.textContent = 'طاخ!'; bang.style.color = '#ff5a4a'; bang.classList.add('on');
+      } else {
+        snd('click');
+        bang.textContent = 'نجا — فاضل ' + (6 - (e.chamber || 0));
+        bang.style.color = '#8ff0bb'; bang.classList.add('on');
+      }
+    };
+    if (window.LB3 && LB3.shoot) await LB3.shoot(e.seat, !!e.dead, fired);
+    else { fired(); await wait(900); }
+    await wait(e.dead ? 900 : 700);
+    flash.classList.remove('on'); tableEl.classList.remove('shake');
     bang.classList.remove('on');
     r.classList.add('hidden');
+    r.classList.remove('gunmode');
   }
 
   async function fxElim(e) {
@@ -2931,10 +3249,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       if (G.phase === 'pick' && G.pickerSeat === 0) openPicker();
       return;
     }
-    if (G.phase === 'over') {
-      if (!S.winShown) { S.winShown = true; setTimeout(showWin, 500); }
-      return;
-    }
+    if (G.phase === 'over') { wantWin(); return; }
     if (S.busy) return;
     if (G.phase === 'pick') {
       if (G.pickerSeat === 0) { openPicker(); return; }
@@ -3024,12 +3339,26 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     showSheet(html, function () { $('#shClose').onclick = hideOverlay; }, 'rules');
   }
 
+  var winT = null;
+  /* شاشة الفوز مبتطلعش غير لما كل أنيميشن الضربة يخلص */
+  function wantWin() {
+    if (!G || S.winShown) return;
+    var gRef = G;
+    S.winShown = true;
+    (function tryWin() {
+      winT = null;
+      if (G !== gRef) return;
+      if (S.busy || (gRef.fx && gRef.fx.length) || (Date.now() - (S.fxEndAt || 0) < 900)) { winT = setTimeout(tryWin, 200); return; }
+      showWin();
+    })();
+  }
+
   function showWin() {
     if (!G || G.phase !== 'over') return;
     if (overlayEl.classList.contains('on') && overlayEl.getAttribute('data-kind') === 'win') return;
     var w = G.players[G.winner];
     var me = G.winner === 0;
-    var multi = (G.mode === 'rank' && G.rounds > 1);
+    var multi = (G.rounds > 1);
     var stand = '';
     if (multi) {
       var rows = G.players.slice().sort(function (a, b) { return (b.wins || 0) - (a.wins || 0); });
@@ -3230,7 +3559,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (players.length < 2) { toast('محتاج لاعب تاني أو بوتات'); return; }
     players[0].persona = 'you';
     G = new E.Game({ mode: S.mode, players: players, rounds: S.rounds });
-    S.sel = []; S.busy = false; S.winShown = false; S.turnSeq = null; S.traySeq = null;
+    S.sel = []; S.busy = false; S.winShown = false; S.turnSeq = null; S.traySeq = null; clearTimeout(winT); winT = null;
     $('#home').classList.add('hidden');
     $('#game').classList.remove('hidden');
     $('#modeName').textContent = S.mode === 'classic' ? 'بار الكدب' : 'الرقم الثابت';
@@ -3257,6 +3586,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   function applyView(v) {
     if (!v) return;
+    if (S.busy) { S.pendingView = v; return; }
     guestEnter(v);
     v.turnStartedAt = Date.now() - Math.max(0, (v.turnMs || 30000) - (v.turnLeft == null ? (v.turnMs || 30000) : v.turnLeft));
     v.turnSeq = (S.netSeq = (S.netSeq || 0) + 1);
@@ -3264,7 +3594,40 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     G = v;
     render();
     pump();
-    if (G.phase === 'over' && !S.winShown) { S.winShown = true; setTimeout(showWin, 500); }
+    if (G.phase === 'over') setTimeout(wantWin, 900);
+  }
+
+  /* بيحوّل كراسي الهوست لكراسي الضيف */
+  function fxRot(e, seat, n) {
+    var m = function (v) { return (v == null) ? v : ((v - seat + n) % n); };
+    var o = {};
+    for (var k in e) if (Object.prototype.hasOwnProperty.call(e, k)) o[k] = e[k];
+    ['seat', 'target', 'wrongSeat', 'liarSeat'].forEach(function (k) { if (o[k] != null) o[k] = m(o[k]); });
+    return o;
+  }
+
+  /* الضيف بيشغّل نفس أنيميشن الحدث، والحالة الجديدة بتستنى لحد ما يخلص */
+  var fxT = null;
+  async function guestFx(list) {
+    if (!G || !list || !list.length) return;
+    var snap = {
+      ch: G.players.map(function (p) { return p.chambers || 0; }),
+      alive: G.players.map(function (p) { return p.alive; }),
+      hand: G.players[0].hand.slice()
+    };
+    S.frz = snap; S.busy = true; render();
+    var done = false;
+    clearTimeout(fxT);
+    fxT = setTimeout(function () { if (!done) { done = true; S.frz = null; S.busy = false; render(); pump(); } }, 9000);
+    for (var i = 0; i < list.length; i++) {
+      if (done) break;
+      try { await playFx(list[i]); } catch (err) { console.error(err); }
+    }
+    if (done) return;
+    done = true; clearTimeout(fxT);
+    S.frz = null; S.busy = false; S.fxEndAt = Date.now();
+    if (S.pendingView) { var pv = S.pendingView; S.pendingView = null; applyView(pv); }
+    else { render(); pump(); }
   }
 
   function wireNet() {
@@ -3273,6 +3636,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     NET.onStart = function () { };
     NET.onBeat = function () { netSync(); };
     NET.onState = function (v) { if (isGuest()) applyView(v); };
+    NET.onFx = function (list) { if (isGuest()) guestFx(list); };
     NET.onAct = function (seat, d) {
       if (!G || G.phase === 'over' || S.busy) return;
       if (d.k === 'play') act(function () { return G.play(seat, d.ids); });
@@ -3283,8 +3647,34 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     NET.onDrop = function (seat) {
       if (!G) return;
       var p = G.players[seat];
+      if (!p || p.isBot) return;
+      p.__nm = p.name;
+      p.isBot = true; p.name = p.name + ' (فاصل)';
+      toast(p.name + ' فصل — بوت بيكمل مكانه لحد ما يرجع');
+      netSync();
+    };
+    NET.onRejoin = function (seat) {
+      if (!G) return;
+      var p = G.players[seat];
       if (!p) return;
-      if (!p.isBot) { p.isBot = true; p.name = p.name + ' (خرج)'; toast(p.name + ' خرج — بوت بيكمل مكانه'); netSync(); }
+      p.isBot = false;
+      p.name = p.__nm || String(p.name).replace(' (فاصل)', '');
+      toast(p.name + ' رجع');
+      netSync();
+    };
+    NET.onLost = function () {
+      showSheet('<h3>الاتصال قطع</h3><p id="netstat">بندوّر على اللعبة تاني... سيب الصفحة مفتوحة</p>' +
+        '<div class="row"><button class="btn-ghost" id="netGiveUp">خروج</button></div>', function () {
+          document.getElementById('netGiveUp').onclick = function () {
+            NET.leave(); hideOverlay(); exitToHome();
+          };
+        }, 'lost');
+    };
+    NET.onVerdict = function (d) { if (isGuest()) showVerdict(d); };
+    NET.onBack = function () {
+      hideOverlay();
+      toast('رجعت للعبة');
+      if (NET.onBeat) NET.onBeat();
     };
     NET.onError = function (code, msg) { netError(code, msg); };
     NET.onClose = function () {
