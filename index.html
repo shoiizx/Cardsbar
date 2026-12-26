@@ -3659,12 +3659,31 @@ var MUS = (function () {
       nm = String(nm == null ? '' : nm).trim().toLowerCase();
       return nm ? encodeURIComponent(nm) : 'me';
     }
+    /* أي رصيد متسجل على الجهاز تحت أي اسم: بنستخدمه لو مفتاح الاسم الحالي فاضي،
+       عشان تحديث اللعبة أو تغيير الاسم مايضيعش الفلوس */
+    function fallback() {
+      var best = 0;
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k.indexOf(BASE) !== 0 || k === key) continue;
+          var v = parseInt(localStorage.getItem(k) || '0', 10);
+          if (isFinite(v) && v > best) best = v;
+        }
+      } catch (e) { }
+      return best;
+    }
     function load() {
-      try { bal = parseInt(localStorage.getItem(key) || '0', 10); } catch (e) { bal = 0; }
+      var raw = null;
+      try { raw = localStorage.getItem(key); } catch (e) { raw = null; }
+      if (raw == null) { bal = fallback(); if (bal > 0) save(); return; }
+      bal = parseInt(raw || '0', 10);
       if (!isFinite(bal) || bal < 0) bal = 0;
     }
     function emit() { for (var i = 0; i < subs.length; i++) { try { subs[i](bal); } catch (e) { } } }
-    function save() { try { localStorage.setItem(key, String(bal)); } catch (e) { } }
+    function save() {
+      try { localStorage.setItem(key, String(bal)); localStorage.setItem(BASE, String(bal)); } catch (e) { }
+    }
     load();
     return {
       PAY: { WIN: 100, LOSE: 0 },
@@ -3693,8 +3712,27 @@ var MUS = (function () {
   var XP = (function () {
     var BASE = 'lb2xp', key = BASE + ':me', xp = 0;
     function norm(nm) { nm = String(nm == null ? '' : nm).trim().toLowerCase(); return nm ? encodeURIComponent(nm) : 'me'; }
-    function load() { try { xp = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) { xp = 0; } if (xp < 0) xp = 0; }
-    function save() { try { localStorage.setItem(key, String(xp)); } catch (e) { } }
+    function fallback() {
+      var best = 0;
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k.indexOf(BASE) !== 0 || k === key) continue;
+          var v = parseInt(localStorage.getItem(k) || '0', 10);
+          if (isFinite(v) && v > best) best = v;
+        }
+      } catch (e) { }
+      return best;
+    }
+    function load() {
+      var raw = null;
+      try { raw = localStorage.getItem(key); } catch (e) { raw = null; }
+      if (raw == null) { xp = fallback(); if (xp > 0) save(); return; }
+      xp = parseInt(raw || '0', 10) || 0; if (xp < 0) xp = 0;
+    }
+    function save() {
+      try { localStorage.setItem(key, String(xp)); localStorage.setItem(BASE, String(xp)); } catch (e) { }
+    }
     /* كل مستوى بيطلب ١٠٠ + (المستوى-١) نقطة، والفوز في الرانكد بـ١٠٠ — يعني أول فوز مستوى ٢،
        والمستوى ١٠٠ بعد حوالي ١٤٨ فوز رانكد */
     function need(l) { return 100 + (l - 1); }
@@ -3756,6 +3794,18 @@ var MUS = (function () {
     var def = { own: { ch: [], gun: ['steel'], card: ['red'] }, eq: { ch: 0, gun: 'steel', card: 'red' } };
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(SHOP_KEY + ':' + normName(S.name)) || 'null'); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== 'object') {
+      /* مفيش مشتريات بالاسم ده: لو فيه مشتريات متسجلة باسم تاني على نفس الجهاز، خدها */
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k.indexOf(SHOP_KEY) !== 0 || k === SHOP_KEY + ':' + normName(S.name)) continue;
+          var o = JSON.parse(localStorage.getItem(k) || 'null');
+          if (o && typeof o === 'object' && o.own) { raw = o; break; }
+        }
+      } catch (e) { }
+      if (raw) { try { localStorage.setItem(SHOP_KEY + ':' + normName(S.name), JSON.stringify(raw)); } catch (e) { } }
+    }
     if (!raw || typeof raw !== 'object') return def;
     var own = raw.own || {};
     var out = { own: { ch: [], gun: ['steel'], card: ['red'] }, eq: { ch: 0, gun: 'steel', card: 'red' } };
@@ -5725,6 +5775,7 @@ var MUS = (function () {
         return {
           seat: idx, name: p.name, isBot: p.isBot, persona: p.persona, alive: p.alive,
           passed: p.passed, chambers: p.chambers || 0, wins: p.wins || 0,
+          cos: p.cos || null,
           hand: (s === seat) ? p.hand.map(function (c) { return { r: c.r, s: c.s, id: c.id }; })
             : new Array(p.hand.length).fill(null)
         };
@@ -5956,7 +6007,11 @@ var MUS = (function () {
     $('#game').classList.remove('hidden');
     $('#modeName').textContent = S.mode === 'classic' ? 'بار الكدب' : 'الرقم الثابت';
     clearTimeout(S.pumpT); clearTimeout(S.pickT);
-    if (window.LB3) { LB3.setMode(S.mode); LB3.build(G.players); LB3.reset(); LB3.start(); }
+    if (window.LB3) {
+      LB3.setMode(S.mode); LB3.build(G.players);
+      if (LB3.setSeatGuns) LB3.setSeatGuns(G.players.map(function (p) { return (p.cos && p.cos.gun) || 'steel'; }));
+      LB3.reset(); LB3.start();
+    }
     NET.start();
     hideOverlay();
     render();
@@ -5982,7 +6037,11 @@ var MUS = (function () {
     $('#home').classList.add('hidden');
     $('#game').classList.remove('hidden');
     $('#modeName').textContent = v.mode === 'classic' ? 'بار الكدب' : 'الرقم الثابت';
-    if (window.LB3) { LB3.setMode(v.mode); LB3.build(v.players); LB3.reset(); LB3.start(); }
+    if (window.LB3) {
+      LB3.setMode(v.mode); LB3.build(v.players);
+      if (LB3.setSeatGuns) LB3.setSeatGuns((v.players || []).map(function (p) { return (p.cos && p.cos.gun) || 'steel'; }));
+      LB3.reset(); LB3.start();
+    }
     hideOverlay();
   }
 
@@ -6104,6 +6163,8 @@ var MUS = (function () {
     render: render,
     lang: function (v) { setLang(v); },
     coins: COINS,
+    viewFor: function (seat) { return viewFor(seat); },
+    applyView: function (v) { applyView(v); },
     coinsView: function () { renderCoins(); return COINS.get(); },
     state: function () {
       if (!G) return null;
