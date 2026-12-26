@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07100c">
+<script>try{if((localStorage.getItem('lb2lang')||'ar')==='en'){document.documentElement.setAttribute('dir','ltr');document.documentElement.className='langwait';}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>بار الكدب</title>
 <style>
@@ -494,6 +495,39 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #roulette.gunmode{background:transparent !important;box-shadow:none !important;border:none !important}
 #roulette .cap{font-size:13px;color:#e8ddc8;text-align:center;padding:8px 12px;background:rgba(0,0,0,.55);
   border-radius:10px;margin-top:6px}
+
+/* ================= إعلان الرقم + الاسم ================= */
+#bigbanner .annbar{margin-top:10px;height:4px;width:150px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+#bigbanner .annbar i{display:block;height:100%;width:0;background:var(--gold);animation:annfill 6.6s linear forwards}
+#bigbanner .annhint{margin-top:8px;font-size:12px;opacity:.65}
+@keyframes annfill{from{width:0}to{width:100%}}
+#nameInput.need{box-shadow:0 0 0 2px #e2584d;animation:needshake .4s ease 2}
+@keyframes needshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+#bigbanner .anneng{font-size:15px;letter-spacing:.6px;opacity:.9;margin-top:3px;text-transform:uppercase;font-weight:700}
+#bigbanner .annhint{letter-spacing:.2px}
+
+/* ================= زر اللغة ================= */
+.langbtn{position:absolute;top:10px;left:10px;z-index:20;padding:7px 12px;border-radius:14px;
+  background:rgba(30,18,10,.72);color:#f0dcb4;border:1px solid rgba(233,198,130,.45);
+  font-family:inherit;font-size:13px;font-weight:700}
+html[dir="ltr"] #hand .card .cl{letter-spacing:.5px}
+
+/* شارة عدد الكروت اللي نزّلها اللاعب */
+.seatlab .pl{display:none;margin-top:4px;padding:3px 9px;border-radius:10px;
+  background:linear-gradient(180deg,#f0d59a,#d8b063);color:#2a1608;font-style:normal;
+  font-weight:900;font-size:13px;line-height:1.15;letter-spacing:.2px;
+  box-shadow:0 3px 10px rgba(0,0,0,.45);white-space:nowrap}
+.seatlab.on .pl{background:linear-gradient(180deg,#ffe6ac,#e6bd68)}
+
+/* إعلان اللي لعب كام ورقة */
+#bigbanner.playbig{background:rgba(18,12,8,.92);border:1px solid rgba(233,198,130,.5);
+  border-radius:20px;padding:16px 26px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+#bigbanner.playbig .pwho{font-size:20px;font-weight:900;color:#f0dcb4}
+#bigbanner.playbig .pcount{font-size:26px;font-weight:900;color:var(--gold);margin-top:2px}
+#bigbanner.playbig .prank{font-size:13px;opacity:.8;margin-top:2px;letter-spacing:.4px}
+
+html.langwait body{opacity:0}
 
 </style>
 </head>
@@ -1545,7 +1579,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   var renderer, scene, camera, canvasEl, labelsEl;
   var camYaw = 0, camPitch = -0.40;
   var TABLE_Y = 0.74, TABLE_R = 1.06, SEAT_R = 1.30;
-  var world = null, figures = [], labels = [], pile = [], revolvers = [];
+  var world = null, figures = [], labels = [], pile = [], revolvers = [], notes = {};
   var running = false, lastT = 0, ready = false;
   var drag = { on: false, x: 0, y: 0, moved: 0 };
   var recenterTo = null;
@@ -1633,7 +1667,172 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     bulb.position.set(0, 2.4, 0); scene.add(bulb);
     var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.2, 4), mat(0x14100c, 0.9));
     cord.position.set(0, 3.1, 0); scene.add(cord);
+
+    buildBarProps();
   }
+
+  /* ---------- ديكور البار: بار مشروبات، ناس واقفة، طرابيزات، سلاح وبراويز ---------- */
+  function buildBarProps() {
+    var wood = mat(0x5a3018, 0.86), dark = mat(0x2f1a10, 0.9);
+    var brass = mat(0x8d6f38, 0.45, 0.55);
+
+    /* بار مشروبات على اليمين */
+    var counter = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.06, 5.4), wood);
+    counter.position.set(3.6, 0.53, -0.4); scene.add(counter);
+    var ctop = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.07, 5.5), mat(0x3b2210, 0.5));
+    ctop.position.set(3.58, 1.08, -0.4); scene.add(ctop);
+    var foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 5.4), brass);
+    foot.position.set(3.6, 0.08, -0.4); scene.add(foot);
+
+    /* رفّ ورا البار + بوتيليات */
+    var shelf = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 4.6), wood);
+    shelf.position.set(4.0, 1.62, -0.4); scene.add(shelf);
+    var shelf2 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 4.6), wood);
+    shelf2.position.set(4.0, 2.06, -0.4); scene.add(shelf2);
+    var back = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.5, 4.8), mat(0x1d1108, 0.95));
+    back.position.set(4.13, 1.7, -0.4); scene.add(back);
+
+    var bottleCols = [0x2e6b3a, 0x6b3a1e, 0x2a4a6b, 0x6b5a1e, 0x4a1e3a, 0x1e5a5a];
+    var i, b, h;
+    for (i = 0; i < 11; i++) {
+      h = 0.20 + ((i * 37) % 9) / 100;
+      b = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, h, 8), mat(bottleCols[i % 6], 0.35, 0.15));
+      b.position.set(3.97, 1.68 + h / 2, -2.5 + i * 0.42); scene.add(b);
+      var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.06, 6), mat(bottleCols[i % 6], 0.3, 0.2));
+      neck.position.set(3.97, 1.68 + h + 0.03, -2.5 + i * 0.42); scene.add(neck);
+    }
+    for (i = 0; i < 8; i++) {
+      h = 0.16 + ((i * 53) % 7) / 100;
+      b = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, h, 8), mat(bottleCols[(i + 3) % 6], 0.35, 0.15));
+      b.position.set(3.97, 2.12 + h / 2, -2.2 + i * 0.55); scene.add(b);
+    }
+    /* كوبايات على البار */
+    for (i = 0; i < 4; i++) {
+      var gl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.10, 8), mat(0xcfd8d2, 0.25, 0.1));
+      gl.position.set(3.5, 1.16, -1.9 + i * 0.7); scene.add(gl);
+    }
+
+    /* ناس واقفة بيتكلموا على الشمال */
+    var standCols = [0x3a2a1c, 0x24303a, 0x3a1c22];
+    var hatCols = [0x241a12, 0x1a1a22, 0x2a1418];
+    for (i = 0; i < 3; i++) {
+      var p = patron(standCols[i], hatCols[i], 0x6b4a30);
+      p.position.set(-2.95 - (i % 2) * 0.42, 0, -1.5 + i * 0.95);
+      p.rotation.y = -1.1 + i * 0.6;
+      scene.add(p);
+    }
+
+    /* طرابيزة صغيرة وناس قاعدين على الشمال */
+    var st = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 14), mat(0x4a2a15, 0.8));
+    st.position.set(-2.9, 0.72, 0.9); scene.add(st);
+    var stp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.72, 8), dark);
+    stp.position.set(-2.9, 0.36, 0.9); scene.add(stp);
+    for (i = 0; i < 2; i++) {
+      var sp = patron(standCols[(i + 1) % 3], hatCols[(i + 2) % 3], 0x6b4a30);
+      sp.scale.set(0.94, 0.92, 0.94);
+      sp.position.set(-2.9 + (i ? 0.62 : -0.62), 0, 0.9);
+      sp.rotation.y = i ? -1.4 : 1.4;
+      scene.add(sp);
+    }
+
+    /* سلاح معلّق على الحيطة ورا */
+    var gun = new THREE.Group();
+    var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.05, 8), mat(0x33333a, 0.35, 0.75));
+    barrel.rotation.z = Math.PI / 2; barrel.position.x = 0.22; gun.add(barrel);
+    var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.72, 6), mat(0x22222a, 0.4, 0.7));
+    tube.rotation.z = Math.PI / 2; tube.position.set(0.10, -0.055, 0); gun.add(tube);
+    var stock = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.13, 0.06), mat(0x6b3a1c, 0.75));
+    stock.position.x = -0.52; stock.rotation.z = -0.06; gun.add(stock);
+    var grip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.20, 0.06), mat(0x522a12, 0.8));
+    grip.position.set(-0.36, -0.12, 0); grip.rotation.z = 0.35; gun.add(grip);
+    var strap = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.012, 4, 14, Math.PI), mat(0x2a1a10, 0.9));
+    strap.position.set(-0.50, -0.20, 0.02); gun.add(strap);
+    gun.position.set(-1.35, 1.92, -3.26); gun.rotation.z = 0.10; scene.add(gun);
+
+    /* براويز على الحيطة */
+    var pics = [[-2.4, 2.15, 0.44, 0.34], [-0.15, 2.3, 0.30, 0.38], [1.3, 2.0, 0.50, 0.32]];
+    for (i = 0; i < pics.length; i++) {
+      var fr = new THREE.Mesh(new THREE.BoxGeometry(pics[i][2], pics[i][3], 0.04), mat(0x8d6f38, 0.5, 0.35));
+      fr.position.set(pics[i][0], pics[i][1], -3.29); scene.add(fr);
+      var inner = new THREE.Mesh(new THREE.BoxGeometry(pics[i][2] - 0.07, pics[i][3] - 0.07, 0.05), mat(0x1b2a24, 0.9));
+      inner.position.set(pics[i][0], pics[i][1], -3.27); scene.add(inner);
+    }
+
+    /* لافتة صغيرة على الحيطة اليمين */
+    var sign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 1.2), mat(0x2a1a10, 0.8));
+    sign.position.set(4.14, 2.5, 0.9); scene.add(sign);
+  }
+
+  /* ---------- زبون في البار ---------- */
+  function patron(bodyCol, hatCol, skinCol) {
+    var g = new THREE.Group();
+    var legs = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.115, 0.66, 8), mat(0x1c1410, 0.95));
+    legs.position.y = 0.33; g.add(legs);
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.205, 0.78, 10), mat(bodyCol, 0.9));
+    body.position.y = 1.02; g.add(body);
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.08, 8), mat(skinCol, 0.9));
+    neck.position.y = 1.44; g.add(neck);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.108, 10, 8), mat(skinCol, 0.9));
+    head.position.y = 1.55; g.add(head);
+    var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.018, 12), mat(hatCol, 0.85));
+    brim.position.y = 1.63; g.add(brim);
+    var crown = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.105, 0.10, 10), mat(hatCol, 0.85));
+    crown.position.y = 1.69; g.add(crown);
+    var armL = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.62, 6), mat(bodyCol, 0.9));
+    armL.position.set(-0.21, 1.06, 0); armL.rotation.z = 0.12; g.add(armL);
+    var armR = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.62, 6), mat(bodyCol, 0.9));
+    armR.position.set(0.21, 1.06, 0); armR.rotation.z = -0.12; g.add(armR);
+    return g;
+  }
+
+  /* ---------- أنيميشن البداية: كل واحد بيرفع مسدسه وبيعمره ---------- */
+  function reloadSeat(seat, delay) {
+    var rev = revolvers[seat];
+    if (!rev) return Promise.resolve();
+    var from = rev.position.clone(), fromQ = rev.quaternion.clone();
+    var up = from.clone().add(new THREE.Vector3(0, 0.34, 0));
+    var start = performance.now() + delay;
+    var LIFT = 240, SPIN = 760, DOWN = 260;
+    return new Promise(function (res) {
+      function step(now) {
+        if (now < start) { requestAnimationFrame(step); return; }
+        var t = Math.min(1, (now - start) / LIFT);
+        var e = 1 - Math.pow(1 - t, 3);
+        rev.position.lerpVectors(from, up, e);
+        if (t < 1) { requestAnimationFrame(step); return; }
+        var s0 = now;
+        function spin(now2) {
+          var t2 = Math.min(1, (now2 - s0) / SPIN);
+          var ang = t2 * Math.PI * 3;
+          rev.quaternion.copy(fromQ);
+          rev.rotateZ(Math.sin(t2 * Math.PI) * 0.55);
+          rev.rotateX(ang);
+          rev.position.copy(up).add(new THREE.Vector3(0, Math.sin(t2 * Math.PI * 2) * 0.025, 0));
+          if (t2 < 1) { requestAnimationFrame(spin); return; }
+          var d0 = performance.now();
+          function down(now3) {
+            var t3 = Math.min(1, (now3 - d0) / DOWN);
+            var e3 = t3 * t3;
+            rev.position.lerpVectors(up, from, e3);
+            rev.quaternion.copy(fromQ);
+            if (t3 < 1) { requestAnimationFrame(down); return; }
+            rev.position.copy(from); rev.quaternion.copy(fromQ);
+            res();
+          }
+          requestAnimationFrame(down);
+        }
+        requestAnimationFrame(spin);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  S3.intro = function () {
+    if (!ready) return Promise.resolve();
+    var ps = [];
+    for (var i = 0; i < revolvers.length; i++) ps.push(reloadSeat(i, i * 90));
+    return Promise.all(ps);
+  };
 
   /* ---------- الترابيزة ---------- */
   function buildTable() {
@@ -1971,7 +2170,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       }
       var lab = document.createElement('div');
       lab.className = 'seatlab';
-      lab.innerHTML = '<b></b><span></span><div class="dots">' +
+      lab.innerHTML = '<b></b><span></span><em class="pl"></em><div class="dots">' +
         '<i></i><i></i><i></i><i></i><i></i><i></i></div>';
       if (i === 0) lab.style.display = 'none';
       labelsEl.appendChild(lab);
@@ -1982,6 +2181,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     S3.sync(players, 0, 'playing', null);
   };
 
+  S3.note = function (seat, text, ms) { notes[seat] = { t: text, u: ms ? (Date.now() + ms) : 0 }; };
+  S3.clearNotes = function () { notes = {}; };
+
   S3.sync = function (players, turn, phase, picker) {
     if (!ready) return;
     for (var i = 0; i < players.length; i++) {
@@ -1990,9 +2192,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var active = (phase === 'playing' && turn === i) || (phase === 'pick' && picker === i);
       lab.className = 'seatlab' + (active ? ' on' : '') + (p.alive ? '' : ' dead');
       lab.querySelector('b').textContent = p.name;
+      var nt = notes[i];
+      if (nt && nt.u && Date.now() > nt.u) { delete notes[i]; nt = null; }
       lab.querySelector('span').textContent = !p.alive ? 'خرج'
         : (p.hand.length === 0 ? 'خلص ورقه' : (p.hand.length + ' كارت' + (p.passed ? ' · سكيب' : '')))
           + (MODE === 'rank' && p.wins ? ' · فوز ' + p.wins : '');
+      var pl = lab.querySelector('.pl');
+      if (pl) {
+        if (nt) { pl.textContent = nt.t; pl.style.display = ''; }
+        else { pl.textContent = ''; pl.style.display = 'none'; }
+      }
       var dotsBox = lab.querySelector('.dots');
       if (dotsBox) dotsBox.style.display = (MODE === 'classic') ? '' : 'none';
       var dots = lab.querySelectorAll('.dots i');
@@ -2205,6 +2414,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   S3.recenter = function () { S3.lookAtCenter(); };
 
   S3._cam = function () { return camera; };
+  S3._look = function (y, p) { camYaw = y; camPitch = p; recenterTo = null; };
   S3._rev = function (i) { return revolvers[i]; };
   window.LB3 = S3;
 })();
@@ -2342,6 +2552,276 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   };
   var seatEls = {};
 
+  /* ---------------- اللغة ---------------- */
+  var LANG = 'ar';
+  try { LANG = (localStorage.getItem('lb2lang') || 'ar') === 'en' ? 'en' : 'ar'; } catch (e) { }
+  function tx(ar, en) { return LANG === 'en' ? en : ar; }
+  function trName(nm) { return (LANG === 'en' && EN[nm]) ? EN[nm] : nm; }
+  /* اسم اللاعب زي ما يظهر على الشاشة (بيتترجم في الإنجليزي) */
+  function pn(p) { return (p && p.name) ? trName(p.name) : ''; }
+  var EN = {
+"بار الكدب": "Liars Bar",
+"لعبة كدب وكوتشينة · ٢ لـ٤ لاعبين": "A lying card game · 2 to 4 players",
+"اسمك (اختياري)": "Your name",
+"اسمك": "Your name",
+"بار الكدب الأصلي": "Classic Liars Bar",
+"كروت وضهرها فوق، تقول إنها حاجة تانية. اللي يتكشف كدابه بيلعب روليت.": "Cards face down; you claim they are something else. Get caught lying and you play roulette.",
+"الرقم الثابت": "Fixed Rank",
+"رقم متفق عليه والكل لازم يلعبه. لما الكل يدوس سكيب الرقم بيتغير. اللي يشك ويطلع معاه حق يختار الرقم الجاي.": "One agreed rank everyone must play. When everyone passes, the rank changes. A correct challenge picks the next rank.",
+"كام كمبيوتر على الترابيزة؟": "How many bots at the table?",
+"كام جولة؟": "How many rounds?",
+"ابدأ اللعب": "Start game",
+"اللعب مع صحابي (أونلاين)": "Play with friends (online)",
+"القواعد": "Rules",
+"طاخ!": "Bang!",
+"الترابيزة": "Table",
+"بيدّعي": "Claiming",
+"طلقاتك": "Your chambers",
+"الرقم": "Rank",
+"؟": "?",
+"دورك": "Your turn",
+"اختار كارت": "Pick a card",
+"ارمي كارت": "Play card",
+"أشك": "Doubt",
+"سكيب": "Pass",
+"كروتك": "Your cards",
+"ارمي": "Play",
+"اكتب اسمك": "Type your name",
+"من غير بوتات": "No bots", "مع بوتات": "With bots", "الكراسي الفاضية (": "Empty seats (", "الكود: ": "Code: ",
+"اختار الرقم الجاي:": "Choose the next rank:",
+"١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7",
+"سامح": "Samah",
+"نور": "Nour",
+"كريم": "Karim",
+"استنى دورك": "Wait for your turn",
+"دوس على الكارت اللي عايز ترميه": "Tap the card you want to play",
+"أنت": "You",
+"إنت": "You",
+"فوزك": "Your wins",
+"خرجت": "Out",
+"اختار الرقم الجاي": "Choose the next rank",
+"دور": "Turn",
+"دورك انت": "Your turn",
+"لسه محدش قال حاجة": "Nobody has claimed yet",
+"المطلوب:": "Needed:",
+"· اختار ١ لـ٣": "· pick 1 to 3",
+"كسب!": "wins!",
+"بيختار الرقم الجاي...": "is choosing the next rank...",
+"دورك — العب كروت أو أشك": "Your turn — play cards or doubt",
+"خلصت ورقه — الجولة شغالة على الباقي": "You are out of cards — the round continues",
+"الوقت خلص — لعبت لوحدك": "Time is up — played for you",
+"مش مسموح": "Not allowed",
+"أشك!": "Doubt!",
+"مش كدب — أنت كنت صادق": "No lie — you were honest",
+"كدب! أنت كنت بتكدب": "Lie! You were lying",
+"كان صادق": "was honest",
+"كان بيكدب": "was lying",
+"خد": "took",
+"من ٦": "of 6",
+"نجا — فاضل": "survived —",
+"خرج من اللعبة": "is out of the game",
+"لازم يشك": "must doubt",
+"الرقم بقى": "The rank is now",
+"اخترتلك رقم": "picked a rank for you",
+"كسبت!": "You win!",
+"كسب": "wins",
+"الماتش": "the match",
+"أحلى كدب في البار.": "The best liar in the bar.",
+"خدها منك بالكدب. جرّب تاني؟": "Took it from you with a lie. Again?",
+"حصلت مشكلة في الاتصال": "Connection problem",
+"مفيش لعبة بالكود ده — اتأكد من الكود تاني": "No game with that code — check it again",
+"الترابيزة كاملة (٤ لاعبين)": "Table is full (4 players)",
+"اكتب اسمك الأول": "Type your name first",
+"الاتصال مش متاح": "Connection not available",
+"الكود ناقص": "Code is incomplete",
+"بنتصل...": "Connecting...",
+"لاعب": "Player",
+"الهوست": "Host",
+"وصل": "joined",
+"ابعت الكود ده لصحابك، أو ابعت اللينك:": "Send this code to your friends, or send the link:",
+"ابعت الكود ده لصحابك:": "Send this code to your friends:",
+"محتاج لاعب تاني يدخل، أو شغّل بوتات": "Needs another player, or turn on bots",
+"هتلعبوا ١ ضد ١": "You will play 1v1",
+"هتلعبوا": "You will play",
+"على الترابيزة": "at the table",
+"اتنسخ اللينك": "Link copied",
+"محتاج لاعب تاني أو بوتات": "Needs another player or bots",
+"(فاصل)": "(away)",
+"فصل — بوت بيكمل مكانه لحد ما يرجع": "disconnected — a bot plays in their place until they return",
+"رجع": "is back",
+"رجعت للعبة": "Rejoined the game",
+"الاتصال قطع": "Connection lost",
+"خلص ورقه": "out of cards",
+"خرج": "out",
+"الجولة": "Round",
+"الكروت بتتكشف.": "The cards are revealed.",
+"كسبت": "You win",
+"بنجهّز الترابيزة...": "Setting up the table...",
+"بنتصل بسيرفر اللعب...": "Connecting to the game server...",
+"ادخل لعبة": "Join a game",
+"اللعب مع صحابي": "Play with friends",
+"اكتب الكود اللي الهوست بعتهولك:": "Type the code the host sent you:",
+"رجوع": "Back",
+"ادخل": "Join",
+"إلغاء": "Cancel",
+"خروج": "Leave",
+"تمام": "OK",
+"يلا": "Go",
+"لأ": "No",
+"الرئيسية": "Home",
+"لعبة جديدة": "New game",
+"لعبة جديدة؟": "New game?",
+"هتسيب اللعبة الحالية وتبدأ من الأول بنفس الإعدادات.": "You will leave the current game and start over with the same settings.",
+"مستنيين الهوست": "Waiting for the host",
+"انت داخل اللعبة. أول ما الهوست يبدأ، الترابيزة هتفتح لوحدها.": "You are in the game. As soon as the host starts, the table opens.",
+"بندوّر على اللعبة تاني... سيب الصفحة مفتوحة": "Looking for the game again... keep this page open",
+"مش قادر يفتح الاتصال": "Cannot connect",
+"اتأكد إن النت شغال وجرّب تاني.": "Check your connection and try again.",
+"جرّب تاني": "Try again",
+"كود اللعبة": "Game code",
+"اعمل لعبة": "Create a game",
+"ادخل بكود": "Join with a code",
+"السيرفر مجاني وبدون حساب — بس محتاج نت في الأجهزة.": "The server is free and needs no account — devices just need internet.",
+"انسخ اللينك": "Copy link",
+"واحد يعمل لعبة ويبعت الكود، والباقي يدخلوا بالكود. من ٢ لـ٤ لاعبين، والكراسي الفاضية بتتملي ببوتات.": "One player creates a game and shares the code; the rest join with it. 2 to 4 players; empty seats are filled with bots.",
+"انت شككت وطلع معاك حق": "You doubted and you were right",
+"اختار الرقم الجاي:": "Choose the next rank:",
+"قواعد بار الكدب": "Liars Bar rules",
+"الوقت:": "Time:",
+"٣٠ ثانية لكل لاعب. لو الوقت خلص اللعبة بتلعب كارت لوحدها.": "30 seconds per player. When time runs out the game plays a card for you.",
+"الكل لازم يلعب الرقم ده (أو يكدب). <b>سكيب</b> معناها مش هتلعب.": "Everyone must play that rank (or doubt). <b>Pass</b> means you are not playing.",
+"اللي بعده يلعب كمان، أو يدوس <b>أشك</b>: الكروت بتتكشف.": "The next player plays too, or taps <b>Doubt</b>: the cards are revealed.",
+"لو شكيت وطلع كداب: هو بياخد كروت الترابيزة، و<b>انت</b> اللي تختار الرقم الجاي.": "If you doubt and he lied: he takes the pile, and <b>you</b> pick the next rank.",
+"لو شكيت وطلع صادق: انت بتاخد كروت الترابيزة والرقم بيفضل زي ما هو.": "If you doubt and he was honest: you take the pile and the rank stays the same.",
+"لو طلع كداب: هو اللي بيلعب روليت. لو كان صادق: انت اللي بتلعب روليت.": "If he lied, he plays roulette. If he was honest, you play roulette.",
+"كل لاعب عنده ٦ طلقات، وكل طلقة حظ: ١ من ٦ إن الرصاصة تطلع فيها. يعني ممكن تموت من أول طلقة، وممكن من التالتة، وممكن من السادسة.": "Each player has 6 chambers and every pull is luck: 1 in 6 that the bullet is there. You can die on the first, the third, or the sixth.",
+"كل جولة بيطلع رقم. بتلعب من ١ لـ٣ كروت وضهرها فوق وتقول إنها الرقم ده. الـ Joker بيتحسب أي رقم.": "Each round sets a rank. You play 1 to 3 face-down cards claiming that rank. The Joker counts as any rank.",
+"كل جولة بتخلص وبيتوزع ورق جديد ورقم جديد — ولو حد خلّص ورقه الجولة بتخلص من غير طلقة.": "Each round ends with a fresh deal and a new rank — if someone runs out of cards the round ends with no shot.",
+"أول واحد كروته تخلص هو اللي يكسب.": "The first to empty their hand wins.",
+"آخر واحد فاضل على الترابيزة هو اللي يكسب.": "The last one left at the table wins.",
+"لما كل اللي على الترابيزة يدوسوا سكيب، الرقم بيتغير لواحد جديد.": "When everyone at the table passes, the rank changes to a new one.",
+"٢٠ كارت (٦ Ace، ٦ King، ٦ Queen، ٢ Joker)، ٥ لكل لاعب.": "20 cards (6 Ace, 6 King, 6 Queen, 2 Joker), 5 each.",
+"٥٢ كارت، ١٠ لكل لاعب، ورقم واحد متفق عليه في الأول.": "52 cards, 10 each, one rank agreed at the start.",
+"الـ Joker بيتحسب أي رقم كمان في المود ده.": "The Joker counts as any rank in this mode too.",
+"الكراسي الفاضية (": "Empty seats (",
+"على": "on"
+};
+  var ENP = [
+    [/^(\d+) كارت · سكيب$/, '$1 cards · passed'],
+    [/^(\d+) كارت$/, '$1 cards'],
+    [/^المطلوب: (.+) · اختار ١ لـ٣$/, 'Needed: $1 · pick 1 to 3'],
+    [/^فوزك (\d+)$/, 'Wins $1'],
+    [/^(.+) — الطلقة (\d+) من [٠-٩]+$/, '$1 — chamber $2 of 6'],
+    [/^نجا — فاضل (\d+)$/, 'survived — $1 left'],
+    [/^(.+) سكيب$/, '$1 passed'],
+    [/^(.+) \(فاصل\)$/, '$1 (away)'],
+    [/^(.+) فصل — بوت بيكمل مكانه لحد ما يرجع$/, '$1 disconnected — a bot plays in their place until they return'],
+    [/^كسبت! الماتش$/, 'You win the match'],
+    [/^(.+) كسب الماتش$/, '$1 wins the match'],
+    [/^(.+) خلّص الأول — جولة (\d+) لـ (\d+) — خلصت اللعبة$/, '$1 finished first — round $2 of $3 — game over'],
+    [/^(.+) خلّص الأول — جولة (\d+) لـ (\d+)$/, '$1 finished first — round $2 of $3'],
+    [/^مفيش حد تاني يلعب — (.+) لازم يشك$/, 'Nobody left to play — $1 must doubt'],
+    [/^(\d+) كارت$/, '$1 cards'],
+    [/^(\d+) كارت · سكيب$/, '$1 cards · passed'],
+    [/^خلص ورقه$/, 'out of cards'],
+    [/^فوز (\d+)$/, 'wins $1'],
+    [/^الجولة (\d+)$/, 'Round $1'],
+    [/^الطلقة (\d+) من (\d+)$/, 'Chamber $1 of $2'],
+    [/^دور (.+)$/, 'Turn: $1'],
+    [/^(.+) نزّل ورقة واحدة$/, '$1 played one card'],
+    [/^(.+) نزّل ورقتين$/, '$1 played two cards'],
+    [/^(.+) نزّل (\d+) ورقات$/, '$1 played $2 cards'],
+    [/^اللعب على (.+)$/, 'Playing on $1'],
+    [/^ارمي \((\d+)\)$/, 'Play ($1)'],
+    [/^كدب! (.+) كان بيكدب$/, 'Lie! $1 was lying'],
+    [/^مش كدب — (.+) كان صادق$/, 'No lie — $1 was honest'],
+    [/^(.+) — الطلقة (\d+) من (\d+)$/, '$1 — chamber $2 of $3'],
+    [/^(.+) خلّص الأول — جولة (\d+)$/, '$1 finished first — round $2'],
+    [/^(.+) — خلصت اللعبة$/, '$1 — game over'],
+    [/^(.+) خلّص ورقه — الجولة خلصت$/, '$1 is out of cards — round over'],
+    [/^(.+) خلّص ورقه — الجولة شغالة على الباقي$/, '$1 is out of cards — round continues'],
+    [/^مفيش حد تاني يلعب — (.+)$/, 'Nobody left to play — $1'],
+    [/^الرقم بقى (.+)$/, 'The rank is now $1'],
+    [/^اخترتلك رقم (.+)$/, 'Picked $1 for you'],
+    [/^(.+) رجع$/, '$1 is back'],
+    [/^(.+) نجا — فاضل (\d+)$/, '$1 survived — $2 left'],
+    [/^(.+) خرج من اللعبة$/, '$1 is out of the game'],
+    [/^(.+) كسب الماتش$/, '$1 wins the match'],
+    [/^(.+) كسب$/, '$1 wins'],
+    [/^(.+) خد (\d+) كارت$/, '$1 took $2 cards'],
+    [/^المطلوب: (.+)$/, 'Needed: $1'],
+    [/^(.+) بيختار الرقم الجاي\.\.\.$/, '$1 is choosing the next rank...'],
+    [/^الجولة (\d+) من (\d+)$/, 'Round $1 of $2']
+  ];
+  function trEn(s) {
+    var k = String(s).trim();
+    if (EN[k] != null) return EN[k];
+    for (var i = 0; i < ENP.length; i++) { if (ENP[i][0].test(k)) return k.replace(ENP[i][0], ENP[i][1]); }
+    return s;
+  }
+  var origT = new WeakMap(), wroteT = new WeakMap(), langT = null;
+  function applyLang(root) {
+    if (!root) return;
+    var it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = it.nextNode())) {
+      var cur = n.nodeValue;
+      if (!cur || !cur.trim()) continue;
+      if (wroteT.get(n) !== cur) origT.set(n, cur);
+      var base = origT.get(n) == null ? cur : origT.get(n);
+      var out = LANG === 'en' ? trEn(base) : base;
+      if (cur !== out) n.nodeValue = out;
+      wroteT.set(n, out);
+    }
+    var ins = root.querySelectorAll ? root.querySelectorAll('input[placeholder],textarea[placeholder]') : [];
+    for (var j = 0; j < ins.length; j++) {
+      var el = ins[j];
+      if (!el.getAttribute('data-arp')) el.setAttribute('data-arp', el.getAttribute('placeholder') || '');
+      var pa = el.getAttribute('data-arp');
+      el.setAttribute('placeholder', LANG === 'en' ? trEn(pa) : pa);
+    }
+  }
+  function scheduleLang() {
+    if (LANG !== 'en' || langT) return;
+    langT = setTimeout(function () { langT = null; applyLang(document.body); }, 120);
+  }
+  /* شبكة أمان: أي كلام بيتحط في الصفحة بعد كده (إعلان، فقاعة، حكم الشك، الروليت)
+     بيتترجم فوراً في الإنجليزي، عشان مايفضلش نص عربي في شاشة إنجليزية */
+  var langBusy = false, langWatch = null;
+  function startLangWatch() {
+    if (langWatch || !window.MutationObserver) return;
+    langWatch = new MutationObserver(function (recs) {
+      if (LANG !== 'en' || langBusy) return;
+      var hits = [];
+      for (var i = 0; i < recs.length; i++) {
+        var r = recs[i];
+        if (r.type === 'characterData') {
+          if (r.target.nodeValue && /[\u0600-\u06FF]/.test(r.target.nodeValue)) hits.push(r.target.parentElement || document.body);
+        } else {
+          for (var j = 0; j < r.addedNodes.length; j++) {
+            var nd = r.addedNodes[j];
+            if (nd.nodeType === 3) { if (/[\u0600-\u06FF]/.test(nd.nodeValue)) hits.push(nd.parentElement || document.body); }
+            else if (nd.nodeType === 1) hits.push(nd);
+          }
+        }
+      }
+      if (!hits.length) return;
+      langBusy = true;
+      try { for (var k = 0; k < hits.length; k++) applyLang(hits[k]); } catch (e) { }
+      langBusy = false;
+    });
+    langWatch.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function setLang(v) {
+    LANG = (v === 'en') ? 'en' : 'ar';
+    try { localStorage.setItem('lb2lang', LANG); } catch (e) { }
+    document.documentElement.setAttribute('dir', LANG === 'en' ? 'ltr' : 'rtl');
+    var b = document.getElementById('langBtn');
+    if (b) b.textContent = LANG === 'en' ? 'العربية' : 'English';
+    applyLang(document.body);
+    if (G) render();
+  }
+
+
   var tableEl, seatsEl, pileEl, claimEl, handEl, logEl, overlayEl, revealEl, rankValEl;
 
   function init() {
@@ -2371,11 +2851,26 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     wireNet();
     var ob = document.getElementById('btnOnline');
     if (ob) ob.addEventListener('click', openOnline);
+    var home = document.getElementById('home');
+    if (home && !document.getElementById('langBtn')) {
+      var lbtn = document.createElement('button');
+      lbtn.id = 'langBtn'; lbtn.className = 'langbtn';
+      lbtn.textContent = LANG === 'en' ? 'العربية' : 'English';
+      lbtn.onclick = function () { setLang(LANG === 'en' ? 'ar' : 'en'); };
+      home.appendChild(lbtn);
+    }
+    document.documentElement.setAttribute('dir', LANG === 'en' ? 'ltr' : 'rtl');
+    applyLang(document.body);
+    startLangWatch();
+    document.documentElement.classList.remove('langwait');
     try {
       var m = /[#&]room=([A-Za-z0-9]{4,6})/.exec(location.hash || '');
       if (m) setTimeout(function () { joinSheet(m[1].toUpperCase()); }, 300);
     } catch (e) { }
-    $('#startBtn').addEventListener('click', function () { startGame(); });
+    $('#startBtn').addEventListener('click', function () {
+      if (!needName()) return;
+      startGame();
+    });
     $('#homeRules').addEventListener('click', showRules);
     $('#btnRules').addEventListener('click', showRules);
     $('#btnNew').addEventListener('click', function () { confirmNew(); });
@@ -2528,7 +3023,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (window.LB3) { LB3.setMode(S.mode); LB3.build(G.players); LB3.reset(); LB3.start(); }
     render();
     S.busy = true;
-    runFx().then(function () { S.busy = false; render(); pump(); });
+    runFx().catch(function (e) { console.error(e); }).then(function () { S.busy = false; render(); pump(); });
   }
 
   function exitToHome() {
@@ -2577,6 +3072,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (trayOpen()) renderTray();
     tick();
     if (G.phase === 'over') wantWin();
+    if (LANG === 'en') applyLang(document.body);
   }
 
   function renderMyShots() {
@@ -2624,9 +3120,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (!turnWhoEl) return;
     var mine = G.phase === 'playing' && G.turn === 0;
     var txt;
-    if (G.phase === 'pick') txt = G.pickerSeat === 0 ? 'اختار الرقم الجاي' : 'دور ' + ((G.players[G.pickerSeat] || {}).name || '');
+    if (G.phase === 'pick') txt = G.pickerSeat === 0 ? 'اختار الرقم الجاي' : 'دور ' + pn(G.players[G.pickerSeat]);
     else if (G.phase !== 'playing') txt = '';
-    else txt = mine ? 'دورك انت' : 'دور ' + ((G.players[G.turn] || {}).name || '');
+    else txt = mine ? 'دورك انت' : 'دور ' + pn(G.players[G.turn]);
     if (!txt) { turnWhoEl.classList.remove('on'); return; }
     turnWhoEl.classList.add('on');
     turnWhoEl.classList.toggle('mine', mine);
@@ -2646,12 +3142,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var last = G.pile[G.pile.length - 1];
     if (!last) {
       if (whoEl) whoEl.textContent = !G.players[G.turn] ? 'الترابيزة'
-        : (G.turn === 0 ? 'دورك' : 'دور ' + G.players[G.turn].name);
+        : (G.turn === 0 ? 'دورك' : 'دور ' + pn(G.players[G.turn]));
       claimEl.textContent = 'لسه محدش قال حاجة';
       return;
     }
     var p = G.players[last.seat];
-    if (whoEl) whoEl.textContent = (last.seat === 0 ? 'إنت' : p.name);
+    if (whoEl) whoEl.textContent = (last.seat === 0 ? 'إنت' : pn(p));
     claimEl.textContent = last.claimed + ' × ' + E.rankLabel(last.rank);
   }
 
@@ -2902,7 +3398,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var last = G.pile[G.pile.length - 1];
     var canDoubt = mine && last && last.seat !== 0;
     $('#btnPlay').disabled = !(mine && S.sel.length > 0);
-    $('#btnPlay').textContent = S.sel.length ? 'ارمي (' + S.sel.length + ')' : 'ارمي كارت';
+    $('#btnPlay').textContent = S.sel.length
+      ? tx('ارمي (' + S.sel.length + ')', 'Play (' + S.sel.length + ')')
+      : tx('ارمي كارت', 'Play card');
     $('#btnDoubt').disabled = !canDoubt;
     var bs = $('#btnSelect');
     if (bs) bs.disabled = !mine;
@@ -2913,24 +3411,30 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   function renderLog() {
     if (!G) return;
+    if (S.lastAct && Date.now() < (S.lastActT || 0)) { logEl.textContent = S.lastAct; return; }
     if (G.phase === 'over' && G.winner != null) {
-      logEl.textContent = G.players[G.winner].name + ' كسب!';
+      logEl.textContent = tx(pn(G.players[G.winner]) + ' كسب!', pn(G.players[G.winner]) + ' wins!');
       return;
     }
     if (G.phase === 'pick') {
-      logEl.textContent = G.pickerSeat === 0 ? 'اختار الرقم الجاي' : G.players[G.pickerSeat].name + ' بيختار الرقم الجاي...';
+      logEl.textContent = G.pickerSeat === 0
+        ? tx('اختار الرقم الجاي', 'Choose the next rank')
+        : tx(pn(G.players[G.pickerSeat]) + ' بيختار الرقم الجاي...', pn(G.players[G.pickerSeat]) + ' is choosing the next rank...');
       return;
     }
-    var t = G.turn;
-    var p = G.players[t];
+    var turnSeat = G.turn;
+    var p = G.players[turnSeat];
     if (!p) { logEl.textContent = ''; return; }
-    if (p.isBot) logEl.textContent = 'دور ' + p.name + '...';
-    else logEl.textContent = 'دورك — العب كروت أو أشك';
-    if (G.players[0] && G.players[0].hand.length === 0) logEl.textContent = 'خلصت ورقه — الجولة شغالة على الباقي';
+    if (p.isBot) logEl.textContent = tx('دور ' + p.name + '...', 'Turn: ' + trName(p.name) + '...');
+    else logEl.textContent = tx('دورك — العب كروت أو أشك', 'Your turn — play cards or doubt');
+    if (G.players[0] && G.players[0].hand.length === 0) logEl.textContent = tx('خلصت ورقه — الجولة شغالة على الباقي', 'You are out of cards — the round continues');
   }
 
   /* ---------------- التايمر ---------------- */
+  var lastActShown = false;
   function tick() {
+    if (S.lastAct && Date.now() >= (S.lastActT || 0) && lastActShown) { lastActShown = false; renderLog(); }
+    else if (S.lastAct && Date.now() < (S.lastActT || 0)) lastActShown = true;
     var bar = $('#timerbar'), fill = bar.querySelector('i');
     if (!G || G.phase !== 'playing') {
       fill.style.width = '0%';
@@ -2952,7 +3456,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var sec = document.getElementById('turnSec');
       if (sec) sec.textContent = String(Math.ceil(remain / 1000));
       var lab = badge.querySelector('b');
-      if (lab) lab.textContent = mineNow ? 'دورك' : (cur ? cur.name : '');
+      if (lab) lab.textContent = mineNow ? tx('دورك', 'Your turn') : (cur ? trName(cur.name) : '');
     }
     if (remain <= 0 && !S.busy && G.phase === 'playing') {
       var seat = G.turn;
@@ -2994,10 +3498,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     });
     if (stayH.length < snap.hand.length) S.frz.hand = stayH;
     S.busy = true;
-    render();
-    await runFx();
+    /* أي غلطة في الرسم أو الأنيميشن ما ينفعش تعلّق الدور */
+    try {
+      render();
+      await runFx();
+      S.frz = null;
+      render();
+    } catch (err) { console.error(err); }
     S.frz = null;
-    render();
     S.busy = false;
     S.fxEndAt = Date.now();
     pump();
@@ -3007,7 +3515,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   async function runFx() {
     while (G.fx.length) {
       var e = G.fx.shift();
-      try { await playFx(e); } catch (err) { console.error(err); }
+      var lim = (e.t === 'round') ? 16000 : 8000;
+      try { await Promise.race([playFx(e), wait(lim)]); } catch (err) { console.error(err); }
     }
   }
 
@@ -3054,6 +3563,27 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   }
 
   var bigBannerT = null;
+  /* إعلان كبير في النص: فلان لعب كام ورقة */
+  var playT = null;
+  function playBanner(who, n, rank) {
+    var el = document.getElementById('bigbanner');
+    if (!el) { el = document.createElement('div'); el.id = 'bigbanner'; tableEl.appendChild(el); }
+    var words = tx(arCards(n), n + (n === 1 ? ' card' : ' cards'));
+    el.innerHTML = '<div class="pwho">' + who + '</div>' +
+      '<div class="pcount">' + tx('لعب ' + words, 'played ' + words) + '</div>' +
+      '<div class="prank">' + tx('على ' + E.rankLabel(rank), 'on ' + E.rankLabel(rank)) + '</div>';
+    el.className = 'on playbig';
+    clearTimeout(playT); clearTimeout(bigBannerT);
+    playT = setTimeout(function () { if (el.className.indexOf('playbig') >= 0) el.className = ''; }, 4000);
+  }
+
+  /* مسح إعلان اللعب الكبير قبل حكم الشك أو الروليت عشان مايتغطّاش */
+  function clearPlayBanner() {
+    clearTimeout(playT); playT = null;
+    var el = document.getElementById('bigbanner');
+    if (el && el.className.indexOf('playbig') >= 0) { el.className = ''; el.innerHTML = ''; }
+  }
+
   function bigBanner(text, kind) {
     var el = document.getElementById('bigbanner');
     if (!el) {
@@ -3067,16 +3597,20 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   async function fxRound(e) {
     snd('ding');
-    if (window.LB3) { LB3.clearPile(); }
+    if (window.LB3) { LB3.clearPile(); if (LB3.clearNotes) LB3.clearNotes(); }
+    /* الأول أنيميشن التعمير، وبعده إعلان الرقم */
+    if (window.LB3 && LB3.intro) { try { await Promise.race([LB3.intro(), wait(4000)]); } catch (err) { } await wait(140); }
     var el = document.getElementById('bigbanner');
     if (!el) { el = document.createElement('div'); el.id = 'bigbanner'; tableEl.appendChild(el); }
-    el.innerHTML = '<div class="rnum">الجولة ' + e.round + '</div>' +
+    el.innerHTML = '<div class="rnum">' + tx('الجولة ', 'Round ') + e.round + '</div>' +
       '<div class="annfig">' + cardFigure(e.rank) + '</div>' +
-      '<div class="anntx">اللعب على ' + E.rankLabel(e.rank) + '</div>';
+      '<div class="anntx">' + tx('اللعب على ', 'Playing on ') + E.rankLabel(e.rank) + '</div>' +
+      '<div class="annbar"><i></i></div>' +
+      '<div class="annhint">' + tx('لما تشوفوا الرقم، ابدأوا', 'Get ready') + '</div>';
     el.className = 'on rank rbig';
     clearTimeout(bigBannerT);
     renderRank();
-    await wait(1250);
+    await wait(6900);
     el.className = 'on rank rbig out';
     var chip = document.getElementById('rankbar');
     if (chip) { chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
@@ -3084,23 +3618,37 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     el.className = ''; el.innerHTML = '';
   }
 
+  function arCards(n) {
+    if (n === 1) return 'ورقة واحدة';
+    if (n === 2) return 'ورقتين';
+    if (n <= 10) return n + ' ورقات';
+    return n + ' ورقة';
+  }
+
   async function fxPlay(e) {
     snd('card');
-    bubble(e.seat, e.n + ' ' + E.rankLabel(e.rank));
+    var who = pn(G.players[e.seat]);
+    var en = e.n + (e.n === 1 ? ' card' : ' cards');
+    var ar = 'نزّل ' + arCards(e.n);
+    bubble(e.seat, who + ' ' + tx(ar, 'played ' + en));
+    if (window.LB3 && LB3.note) LB3.note(e.seat, tx(arCards(e.n), en));
+    playBanner(who, e.n, e.rank);
     if (window.LB3) await LB3.play(e.seat, e.n, e.rank);
     else await wait(420);
+    await wait(900);
     renderClaim();
   }
 
   async function fxPass(e) {
     snd('tap');
-    bigBanner(G.players[e.seat].name + ' سكيب', 'soft');
+    bigBanner(pn(G.players[e.seat]) + tx(' سكيب', ' passed'), 'soft');
     await wait(420);
   }
 
   async function fxDoubt(e) {
     snd('sting');
-    bubble(e.seat, 'أشك!', 'doubt');
+    clearPlayBanner();
+    bubble(e.seat, tx('أشك!', 'Doubt!'), 'doubt');
     if (isHost() && NET && NET.verdict) {
       NET.verdict({
         cards: e.cards, rank: e.rank, honest: e.honest,
@@ -3130,8 +3678,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     revealEl.classList.remove('v-ok', 'v-lie');
     revealEl.classList.add(e.honest ? 'v-ok' : 'v-lie');
     ban.textContent = e.honest
-      ? (e.target === 0 ? 'مش كدب — أنت كنت صادق' : 'مش كدب — ' + defName + ' كان صادق')
-      : (e.target === 0 ? 'كدب! أنت كنت بتكدب' : 'كدب! ' + defName + ' كان بيكدب');
+      ? (e.target === 0 ? tx('مش كدب — أنت كنت صادق', 'No lie — you were honest')
+        : tx('مش كدب — ' + pn(G.players[e.target]) + ' كان صادق', 'No lie — ' + pn(G.players[e.target]) + ' was honest'))
+      : (e.target === 0 ? tx('كدب! أنت كنت بتكدب', 'Lie! You were lying')
+        : tx('كدب! ' + pn(G.players[e.target]) + ' كان بيكدب', 'Lie! ' + pn(G.players[e.target]) + ' was lying'));
     ban.className = 'banner verdict ' + (e.honest ? 'ok' : 'lie') + ' on';
     snd(e.honest ? 'ding' : 'sting');
     await wait(1750);
@@ -3142,6 +3692,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   async function showVerdict(d) {
     if (!d || !d.cards) return;
+    clearPlayBanner();
     var cards = $('#rvcards'), ban = $('#rvbanner');
     cards.innerHTML = d.cards.map(function (c) {
       var red = (c.s === '♥' || c.s === '♦');
@@ -3157,8 +3708,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     for (var i = 0; i < els.length; i++) { (function (i) { setTimeout(function () { els[i].classList.add('flip'); }, i * 120); })(i); }
     await wait(400 + els.length * 60);
     ban.textContent = d.honest
-      ? (d.mine ? 'مش كدب — أنت كنت صادق' : 'مش كدب — ' + d.defName + ' كان صادق')
-      : (d.mine ? 'كدب! أنت كنت بتكدب' : 'كدب! ' + d.defName + ' كان بيكدب');
+      ? (d.mine ? tx('مش كدب — أنت كنت صادق', 'No lie — you were honest')
+        : tx('مش كدب — ' + trName(d.defName) + ' كان صادق', 'No lie — ' + trName(d.defName) + ' was honest'))
+      : (d.mine ? tx('كدب! أنت كنت بتكدب', 'Lie! You were lying')
+        : tx('كدب! ' + trName(d.defName) + ' كان بيكدب', 'Lie! ' + trName(d.defName) + ' was lying'));
     ban.className = 'banner verdict ' + (d.honest ? 'ok' : 'lie') + ' on';
     snd(d.honest ? 'ding' : 'sting');
     await wait(1750);
@@ -3168,16 +3721,17 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   async function fxTake(e) {
     snd('card');
-    bigBanner(G.players[e.seat].name + ' خد ' + e.n + ' كارت', 'soft');
+    bigBanner(pn(G.players[e.seat]) + tx(' خد ' + e.n + ' كارت', ' took ' + e.n + (e.n === 1 ? ' card' : ' cards')), 'soft');
     if (window.LB3) await LB3.take(e.seat, e.n);
     await wait(350);
   }
 
   async function fxRoulette(e) {
+    clearPlayBanner();
     var r = $('#roulette'), bang = $('#bang'), flash = $('#flash');
     var cap = r.querySelector('.cap');
     if (!cap) { cap = document.createElement('div'); cap.className = 'cap'; r.appendChild(cap); }
-    cap.textContent = G.players[e.seat].name + ' — الطلقة ' + (e.chamber || 1) + ' من ٦';
+    cap.textContent = pn(G.players[e.seat]) + tx(' — الطلقة ' + (e.chamber || 1) + ' من ٦', ' — chamber ' + (e.chamber || 1) + ' of 6');
     r.classList.remove('hidden');
     r.classList.add('gunmode');
     bang.classList.remove('on');
@@ -3186,10 +3740,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       if (e.dead) {
         snd('bang');
         flash.classList.add('on'); tableEl.classList.add('shake');
-        bang.textContent = 'طاخ!'; bang.style.color = '#ff5a4a'; bang.classList.add('on');
+        bang.textContent = tx('طاخ!', 'Bang!'); bang.style.color = '#ff5a4a'; bang.classList.add('on');
       } else {
         snd('click');
-        bang.textContent = 'نجا — فاضل ' + (6 - (e.chamber || 0));
+        bang.textContent = tx('نجا — فاضل ' + (6 - (e.chamber || 0)), 'survived — ' + (6 - (e.chamber || 0)) + ' left');
         bang.style.color = '#8ff0bb'; bang.classList.add('on');
       }
     };
@@ -3204,17 +3758,21 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   async function fxElim(e) {
     if (window.LB3) LB3.sync(G.players, G.turn, G.phase, G.pickerSeat);
-    bigBanner(G.players[e.seat].name + ' خرج من اللعبة', 'bad');
+    bigBanner(pn(G.players[e.seat]) + tx(' خرج من اللعبة', ' is out of the game'), 'bad');
     await wait(900);
   }
 
   async function fxRoundWin(e) {
     snd('ding');
+    var who = pn(G.players[e.seat]);
     if (G.mode === 'rank') {
-      var more = (e.round || G.round) < (e.rounds || G.rounds);
-      bigBanner(G.players[e.seat].name + ' خلّص الأول — جولة ' + (e.round || G.round) + ' لـ ' + (e.rounds || G.rounds) + (more ? '' : ' — خلصت اللعبة'), 'ok');
+      var rNow = (e.round || G.round), rAll = (e.rounds || G.rounds);
+      var more = rNow < rAll;
+      bigBanner(LANG === 'en'
+        ? who + ' finished first — round ' + rNow + ' of ' + rAll + (more ? '' : ' — game over')
+        : who + ' خلّص الأول — جولة ' + rNow + ' لـ ' + rAll + (more ? '' : ' — خلصت اللعبة'), 'ok');
     } else {
-      bigBanner(G.players[e.seat].name + ' خلّص ورقه — الجولة خلصت', 'ok');
+      bigBanner(who + tx(' خلّص ورقه — الجولة خلصت', ' is out of cards — round over'), 'ok');
     }
     await wait(900);
   }
@@ -3222,20 +3780,20 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   async function fxFinished(e) {
     snd('ding');
     if (window.LB3) LB3.sync(G.players, G.turn, G.phase, G.pickerSeat);
-    bigBanner(G.players[e.seat].name + ' خلّص ورقه — الجولة شغالة على الباقي', 'ok');
+    bigBanner(pn(G.players[e.seat]) + tx(' خلّص ورقه — الجولة شغالة على الباقي', ' is out of cards — the round continues'), 'ok');
     await wait(850);
   }
 
   async function fxForced(e) {
     snd('sting');
-    bigBanner('مفيش حد تاني يلعب — ' + G.players[e.seat].name + ' لازم يشك', 'bad');
+    bigBanner(tx('مفيش حد تاني يلعب — ' + pn(G.players[e.seat]) + ' لازم يشك', 'Nobody left to play — ' + pn(G.players[e.seat]) + ' must doubt'), 'bad');
     await wait(900);
   }
 
   async function fxRank(e) {
     snd('ding');
     rankValEl.textContent = E.rankLabel(e.rank);
-    bigBanner('الرقم بقى ' + E.rankLabel(e.rank));
+    bigBanner(tx('الرقم بقى ' + E.rankLabel(e.rank), 'The rank is now ' + E.rankLabel(e.rank)));
     await wait(1100);
   }
 
@@ -3310,6 +3868,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     overlayEl.setAttribute('data-kind', kind || 'info');
     overlayEl.classList.add('on');
     if (after) after();
+    applyLang(overlayEl);
   }
   function hideOverlay() {
     overlayEl.classList.remove('on');
@@ -3317,7 +3876,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   }
 
   function showRules() {
-    var html = '<h3>قواعد بار الكدب</h3>' +
+    var RULES_AR = '<h3>قواعد بار الكدب</h3>' +
       '<p><b>بار الكدب الأصلي</b></p><ul>' +
       '<li>٢٠ كارت (٦ Ace، ٦ King، ٦ Queen، ٢ Joker)، ٥ لكل لاعب.</li>' +
       '<li>كل جولة بيطلع رقم. بتلعب من ١ لـ٣ كروت وضهرها فوق وتقول إنها الرقم ده. الـ Joker بيتحسب أي رقم.</li>' +
@@ -3336,6 +3895,26 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       '<li>أول واحد كروته تخلص هو اللي يكسب.</li></ul>' +
       '<p><b>الوقت:</b> ٣٠ ثانية لكل لاعب. لو الوقت خلص اللعبة بتلعب كارت لوحدها.</p>' +
       '<div class="row"><button class="btn-gold" id="shClose">تمام</button></div>';
+    var RULES_EN = '<h3>Liars Bar rules</h3>' +
+      '<p><b>Classic Liars Bar</b></p><ul>' +
+      '<li>20 cards (6 Ace, 6 King, 6 Queen, 2 Joker), 5 each.</li>' +
+      '<li>Each round sets a rank. You play 1 to 3 face-down cards claiming that rank. The Joker counts as any rank.</li>' +
+      '<li>The next player plays too, or taps <b>Doubt</b>: the cards are revealed.</li>' +
+      '<li>If he lied, he plays roulette. If he was honest, you play roulette.</li>' +
+      '<li>Each player has 6 chambers and every pull is luck: 1 in 6 that the bullet is there. You can die on the first, the third, or the sixth.</li>' +
+      '<li>Each round ends with a fresh deal and a new rank — if someone runs out of cards the round ends with no shot.</li>' +
+      '<li>The last one left at the table wins.</li></ul>' +
+      '<p><b>Fixed Rank</b></p><ul>' +
+      '<li>52 cards, 10 each, one rank agreed at the start.</li>' +
+      '<li>Everyone must play that rank (or doubt). <b>Pass</b> means you are not playing.</li>' +
+      '<li>When everyone at the table passes, the rank changes to a new one.</li>' +
+      '<li>The Joker counts as any rank in this mode too.</li>' +
+      '<li>If you doubt and he lied: he takes the pile, and <b>you</b> pick the next rank.</li>' +
+      '<li>If you doubt and he was honest: you take the pile and the rank stays the same.</li>' +
+      '<li>The first to empty their hand wins.</li></ul>' +
+      '<p><b>Time:</b> 30 seconds per player. When time runs out the game plays a card for you.</p>' +
+      '<div class="row"><button class="btn-gold" id="shClose">OK</button></div>';
+    var html = (LANG === 'en') ? RULES_EN : RULES_AR;
     showSheet(html, function () { $('#shClose').onclick = hideOverlay; }, 'rules');
   }
 
@@ -3363,15 +3942,19 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (multi) {
       var rows = G.players.slice().sort(function (a, b) { return (b.wins || 0) - (a.wins || 0); });
       stand = '<div class="standings">' + rows.map(function (p) {
-        return '<div' + (p.seat === G.winner ? ' class="top"' : '') + '><span>' + (p.seat === 0 ? 'أنت' : p.name) + '</span><b>' + (p.wins || 0) + '</b></div>';
+        return '<div' + (p.seat === G.winner ? ' class="top"' : '') + '><span>' + (p.seat === 0 ? tx('أنت', 'You') : pn(p)) + '</span><b>' + (p.wins || 0) + '</b></div>';
       }).join('') + '</div>';
     }
+    var wname = pn(w);
+    var head = multi
+      ? (me ? tx('كسبت! الماتش', 'You win the match') : wname + tx(' كسب الماتش', ' wins the match'))
+      : (me ? tx('كسبت!', 'You win!') : wname + tx(' كسب', ' wins'));
     var html = '<div class="winwrap">' +
       '<div class="av">' + avatarSVG(w.persona, me ? 'idle' : 'idle', 90) + '</div>' +
-      '<div class="big">' + (me ? 'كسبت!' : w.name + ' كسب') + (multi ? ' الماتش' : '') + '</div>' +
-      '<p>' + (me ? 'أحلى كدب في البار.' : 'خدها منك بالكدب. جرّب تاني؟') + '</p>' + stand +
-      '<div class="row"><button class="btn-ghost" id="shHome">الرئيسية</button>' +
-      '<button class="btn-gold" id="shNew">لعبة جديدة</button></div></div>';
+      '<div class="big">' + head + '</div>' +
+      '<p>' + tx(me ? 'أحلى كدب في البار.' : 'خدها منك بالكدب. جرّب تاني؟', me ? 'The best liar in the bar.' : 'Took it from you with a lie. Again?') + '</p>' + stand +
+      '<div class="row"><button class="btn-ghost" id="shHome">' + tx('الرئيسية', 'Home') + '</button>' +
+      '<button class="btn-gold" id="shNew">' + tx('لعبة جديدة', 'New game') + '</button></div></div>';
     snd('ding');
     showSheet(html, function () {
       $('#shHome').onclick = function () { hideOverlay(); if (NET) NET.leave(); S.netScene = false; exitToHome(); };
@@ -3462,8 +4045,20 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     return '';
   }
 
+  function needName() {
+    if (S.name && S.name.trim()) return true;
+    var inp = document.getElementById('nameInput');
+    if (inp) {
+      inp.classList.remove('need'); void inp.offsetWidth; inp.classList.add('need');
+      inp.focus();
+    }
+    toast('اكتب اسمك الأول');
+    return false;
+  }
+
   function openOnline() {
     if (!NET || !NET.hasPeer()) { toast('الاتصال مش متاح'); return; }
+    if (!needName()) return;
     var html = '<h3>اللعب مع صحابي</h3>' +
       '<p>واحد يعمل لعبة ويبعت الكود، والباقي يدخلوا بالكود. من ٢ لـ٤ لاعبين، والكراسي الفاضية بتتملي ببوتات.</p>' +
       '<div class="row"><button class="btn-gold" id="onCreate">اعمل لعبة</button>' +
@@ -3476,7 +4071,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   }
 
   function joinSheet(pre) {
-    var html = '<h3>ادخل لعبة</h3><p>اكتب الكود اللي الهوست بعتهولك:</p>' +
+    var html = '<h3>ادخل لعبة</h3>' +
+      '<p>اسمك:</p>' +
+      '<div class="coderow"><input id="joinName" maxlength="12" placeholder="اسمك" value="' + (S.name || '') + '" autocomplete="off" spellcheck="false"></div>' +
+      '<p>اكتب الكود اللي الهوست بعتهولك:</p>' +
       '<div class="coderow"><input id="joinCode" maxlength="5" placeholder="ABC12" value="' + (pre || '') + '" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></div>' +
       '<div class="row"><button class="btn-gold" id="doJoin">ادخل</button>' +
       '<button class="btn-ghost" id="joinBack">رجوع</button></div>' +
@@ -3485,6 +4083,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var jc = document.getElementById('joinCode');
       jc.addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
       document.getElementById('doJoin').onclick = function () {
+        var elN = document.getElementById('joinName');
+        var nm = ((elN && elN.value) || '').trim().slice(0, 12);
+        if (!nm) { if (elN) { elN.classList.add('need'); elN.focus(); } toast('اكتب اسمك الأول'); return; }
+        S.name = nm; save();
+        var ni = document.getElementById('nameInput'); if (ni) ni.value = nm;
         var el0 = document.getElementById('joinCode');
         var c = (el0.value || '').trim().toUpperCase();
         if (c.length < 4) { toast('الكود ناقص'); return; }
@@ -3570,7 +4173,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     render();
     netSync();
     S.busy = true;
-    runFx().then(function () { S.busy = false; render(); pump(); netSync(); });
+    runFx().catch(function (e) { console.error(e); }).then(function () { S.busy = false; render(); pump(); netSync(); });
   }
 
   function guestEnter(v) {
@@ -3649,8 +4252,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var p = G.players[seat];
       if (!p || p.isBot) return;
       p.__nm = p.name;
-      p.isBot = true; p.name = p.name + ' (فاصل)';
-      toast(p.name + ' فصل — بوت بيكمل مكانه لحد ما يرجع');
+      p.isBot = true; p.name = trName(p.__nm) + tx(' (فاصل)', ' (away)');
+      toast(p.name + tx(' فصل — بوت بيكمل مكانه لحد ما يرجع', ' disconnected — a bot plays in their place until they return'));
       netSync();
     };
     NET.onRejoin = function (seat) {
@@ -3658,8 +4261,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var p = G.players[seat];
       if (!p) return;
       p.isBot = false;
-      p.name = p.__nm || String(p.name).replace(' (فاصل)', '');
-      toast(p.name + ' رجع');
+      p.name = p.__nm || String(p.name).replace(' (فاصل)', '').replace(' (away)', '');
+      toast(trName(p.name) + tx(' رجع', ' is back'));
       netSync();
     };
     NET.onLost = function () {
@@ -3698,6 +4301,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     },
     act: act,
     render: render,
+    lang: function (v) { setLang(v); },
     state: function () {
       if (!G) return null;
       return {
